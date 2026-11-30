@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>DVA Consulta</title>
+<meta name="theme-color" content="#332f30">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="DVA Consulta">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+/* App de consulta do rebanho Nelore Pintado DVA — só leitura. Grafite #332f30, vermelho #e8323a; Poppins + Inter. */
+:root{--gr:#332f30;--red:#e8323a;--ink:#2a2627;--mute:#8a8385;--bg:#f2f1ef;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--gr)}
+body{color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:Poppins,sans-serif;line-height:1.15;margin:0}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+.top{flex:none;background:var(--gr);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 12px 14px;min-height:60px}
+.top h2{flex:1;text-align:center;font-size:17px;font-weight:700}
+.top .bk{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;font-size:24px}
+.top .sp{width:40px}
+.corpo{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+.nav{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;background:var(--gr);border-radius:30px;padding:6px;box-shadow:0 8px 20px #0003;z-index:5}
+.nav button{all:unset;cursor:pointer;width:52px;height:44px;border-radius:22px;display:grid;place-items:center;color:#fff}.nav button.on{background:#fff;color:var(--gr)}
+.nav button.gira svg{animation:gira 1s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
+.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bt{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;text-align:center;background:var(--red);color:#fff;font:700 16px Poppins;border-radius:12px;padding:14px}
+.bt.g{background:#fff;color:var(--ink);border:1.5px solid #ddd6d6}.bt:disabled{opacity:.5}
+.fl label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px;color:#4a4445}
+.fl input{width:100%;font:16px Inter;padding:12px;border-radius:10px;border:1.5px solid #d8d1d1;background:#fff;color:var(--ink)}
+.fl input:focus{outline:2px solid #e8323a66;border-color:var(--red)}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;background:#fff;border-radius:14px;padding:18px 10px;text-align:center;box-shadow:0 1px 3px #0001;display:grid;justify-items:center;gap:8px;font:600 14px Poppins;color:var(--gr)}
+.tile svg{width:34px;height:34px;fill:none;stroke:var(--red);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tile small{font:500 12px Inter;color:var(--mute)}
+.ban{background:var(--gr);margin:-16px -16px 16px;padding:8px 20px 22px;display:flex;align-items:center;gap:14px;color:#fff}
+.ban img{width:72px;height:74px;background:#fff;border-radius:12px;padding:4px;object-fit:contain}
+.ban h3{font-size:20px}.ban p{margin:2px 0 0;color:#cfc8c9;font-size:13px}
+.item{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;background:#fff;border-radius:12px;padding:14px;margin-bottom:8px;box-shadow:0 1px 2px #0001}
+.item b{flex:1;font:600 15px Poppins;color:var(--gr)}.item .ch{color:#aaa;font-size:20px}
+.item small{display:block;font:500 12px Inter;color:var(--mute);margin-top:2px}
+.item.est{cursor:default}
+.cnt{text-align:center;font-size:13px;color:#6d6668;margin:2px 0 12px}
+.nm{text-align:center;font:700 15px Poppins;color:var(--gr);margin:2px 0 12px}
+.cardx{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px #0001}
+.cardx h3{font-size:15px;margin-bottom:8px;color:var(--gr)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:12px}.kv small{display:block;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.3px}.kv b{font:600 14px Inter}.kv .w{grid-column:1/-1}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.kp{background:#fff;border-radius:12px;padding:10px 12px}.kp small{font-size:11px;color:var(--mute)}.kp b{display:block;font:700 20px Poppins}.kp.r{background:var(--red);color:#fff}.kp.r small{color:#ffe1e2}
+.hero{background:var(--gr);color:#fff;margin:-16px -16px 14px;padding:4px 18px 20px;position:relative;overflow:hidden}
+.hero h3{font-size:24px}.hero h3 b{color:#ff5a60}.hero p{margin:2px 0 0;color:#d6cfd0;font-size:15px}
+.hero.ft{padding:0;aspect-ratio:4/3;max-height:56vh;display:flex;align-items:flex-end}
+.hero.ft img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}.hero.ft img.on{opacity:1}
+.hero.ft .hx{position:relative;width:100%;padding:44px 18px 16px;background:linear-gradient(transparent,#000000b8)}
+.hero.ft .hx p{color:#eee}
+table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;font-size:11px;color:var(--mute);font-weight:600;padding:6px 4px;border-bottom:1.5px solid #e6e1e1}td{padding:8px 4px;border-bottom:1px solid #efebeb;vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr[data-k]{cursor:pointer}
+.up{color:#1d7a45;font-weight:600}.dn{color:#c61f27;font-weight:600}
+.gen{display:grid;grid-template-columns:1fr 1fr;gap:6px}.gn{background:#f6f4f4;border-radius:10px;padding:8px 10px}.gn small{display:block;font-size:11px;color:var(--mute)}.gn b{font:600 13px Inter;word-break:break-word}.gn.me{grid-column:1/-1;background:var(--gr);color:#fff}.gn.me small{color:#d6cfd0}.gn.pai,.gn.mae{border-left:3px solid var(--red)}
+.gh{grid-column:1/-1;font:600 12px Poppins;color:var(--mute);margin-top:4px}
+.st{font:700 12px Inter;border-radius:6px;padding:2px 8px;white-space:nowrap}.st.prenhe{background:#e6f5ec;color:#1d7a45}.st.pariu{background:#dcebfb;color:#1f4f9a}.st.perdida{background:#fdeced;color:#b01e25}.st.vazia{background:#ecebeb;color:#4a4445}.st.aguardando{background:#fff4d6;color:#7a5600}.st.pronta{background:#ffe4cc;color:#a14a00}.st.atr{background:#fdeced;color:#b01e25}.st.ok{background:#e6f5ec;color:#1d7a45}.st.fora{background:#ecebeb;color:#4a4445}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{all:unset;cursor:pointer;flex:none;font:600 13px Inter;background:#fff;border-radius:20px;padding:8px 12px;color:#4a4445}.tabs button.on{background:var(--gr);color:#fff}
+.ov{position:fixed;inset:0;background:#0008;display:none;z-index:20;align-items:flex-end}.ov.on{display:flex}
+.sheet{background:var(--bg);width:100%;border-radius:22px 22px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));max-height:92%;overflow:auto}
+.sheet h3{font-size:17px;margin-bottom:10px}.sheet img{width:100%;border-radius:10px;box-shadow:0 4px 14px #0002;background:#fff;display:block}
+.ex{font-size:12px;color:var(--mute);margin:6px 0 10px}
+.vazio{color:var(--mute);font-size:14px;text-align:center;padding:16px}
+.aviso{background:#fff4d6;color:#7a5600;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+.centro{text-align:center;padding:40px 10px}
+.centro img{width:120px;height:124px;background:#fff;border-radius:22px;padding:8px;box-shadow:0 6px 18px #0002}
+.centro h2{margin-top:18px;font-size:22px}.centro p{color:#6d6668;font-size:15px;max-width:34ch;margin:8px auto 0}
+@media(prefers-reduced-motion:no-preference){.corpo>*{animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top" id="top"></div>
+  <div class="corpo" id="corpo"></div>
+  <nav class="nav" id="nav" style="display:none">
+    <button data-n="home" aria-label="Início"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
+    <button data-n="busca" aria-label="Buscar animal"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>
+    <button data-n="atu" aria-label="Atualizar dados"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg></button>
+  </nav>
+  <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+</div>
+<script>
+{
+const SERV=(window.DVA&&window.DVA.servidor)||'';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const hj=()=>{const H=new Date();H.setMinutes(H.getMinutes()-H.getTimezoneOffset());return H.toISOString().slice(0,10)};let hoje=hj();
+const fd=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—',kg=v=>v==null||!isFinite(v)?'—':(+v).toLocaleString('pt-BR',{maximumFractionDigits:1})+' kg',g3=v=>v==null||!isFinite(v)?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3});
+const dias=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5),addD=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)},addM=(d,n)=>{const x=new Date(d+'T12:00:00');x.setMonth(x.getMonth()+n);return x.toISOString().slice(0,10)};
+const idade=n=>{if(!n)return'';const m=(new Date()-new Date(n+'T12:00:00'))/(864e5*30.4375);if(m<0)return'';const a=Math.floor(m/12),r=Math.floor(m%12);return a?`${a}a ${r}m`:`${r} meses`};
+const SIT={ativo:'Ativo',vendido:'Vendido',abate:'Abate',morte:'Morte'};
+const GEST=292,PRAZO=30;
+
+/* ---------- acesso pelo link pessoal ---------- */
+const qs=new URLSearchParams(location.search),tURL=qs.get('u');
+let T=tURL||ls.get('dva-t','');
+if(tURL&&tURL!==ls.get('dva-t','')){ls.del('dva-dados');ls.set('dva-t',tURL)}
+
+/* ---------- dados ---------- */
+let D=ls.get('dva-dados',null),A=[],U=null,FOT={},carregando=false,offline=false;
+const tem=m=>!!U&&U.acessos.includes(m);
+const key=a=>a.s+' '+a.n,fid=a=>a.s+'-'+a.n,byK=k=>A.find(a=>key(a)===k),ativo=a=>(a.si||'ativo')==='ativo';
+function monta(){if(!D)return;U=D.usuario;FOT=D.fotos||{};
+  A=(D.animais||[]).map(o=>({...o,p:(o.p||[]).map(([data,peso])=>({data,peso})),v:(o.v||[]).map(([data,produtos,obs])=>({data,produtos:produtos||[],obs:obs||''})),
+    r:(o.r||[]).map(([data,tipo,touro,diag,dd,ps,pd,mot])=>({data,tipo,touro,diag,dd,parto:ps?{st:ps,data:pd,mot}:null})).sort((x,y)=>x.data<y.data?-1:1),g:o.g||['','','','','','']}))}
+async function api(acao,o){const r=await fetch(SERV,{method:'POST',body:JSON.stringify({acao,t:T,...(o||{})})});const j=await r.json();if(!j.ok){const e=new Error(j.erro||'erro');e.cod=j.erro;throw e}return j}
+async function atualizar(manual){if(carregando||!T||!SERV)return;carregando=true;navGira(true);
+  try{const j=await api('appDados',{seq:D&&D.animais?D.seq:-1});hoje=hj();
+    D={...(D||{}),usuario:j.usuario,fotos:j.fotos,seq:j.seq,quando:new Date().toISOString(),...(j.igual?{}:{animais:j.animais})};
+    if(!ls.set('dva-dados',D))console.warn('sem espaço para guardar os dados');offline=false;monta();if(!cur||cur.v==='carregando'||cur.v==='erro')ir({v:'home'},true);else render()}
+  catch(e){if(e.cod==='expirado'){ls.del('dva-dados');D=null;A=[];U=null;pilha=[];ir({v:'expirado'},true)}
+    else{offline=true;if(!D){pilha=[];ir({v:'erro'},true)}else if(manual||cur)render()}}
+  finally{carregando=false;navGira(false)}}
+const navGira=on=>{const b=$('#nav [data-n="atu"]');if(b)b.classList.toggle('gira',on)};
+
+/* ---------- cálculos ---------- */
+const calc=a=>{const p=[...a.p].sort((x,y)=>x.data<y.data?-1:1),u=p.at(-1),pe=p.at(-2),r={p,u,pe,gmd:null,dd:null,tot:null};if(u&&pe){r.dd=dias(pe.data,u.data);if(r.dd>0)r.gmd=(u.peso-pe.peso)/r.dd}if(p.length>1){const t=dias(p[0].data,u.data);if(t>0)r.tot=(u.peso-p[0].peso)/t}return r};
+const linhas=c=>c.p.map((p,i)=>{const pr=c.p[i-1],d=pr?dias(pr.data,p.data):null,gm=pr&&d>0?(p.peso-pr.peso)/d:null;return{p,d,g:pr?p.peso-pr.peso:null,gm}});
+const STR={prenhe:'Prenhe',aguardando:'Aguardando diagnóstico',pronta:'Pronta p/ diagnóstico',vazia:'Vazia',sem:'Sem cobertura',pariu:'Parida',perdida:'Cria perdida'};
+function repSt(a){const r=a.r.at(-1);if(!r)return{st:'sem',t:STR.sem};const s0=r.diag||'aguardando',pa=s0==='prenhe'&&r.parto&&r.parto.data?r.parto:null;
+  const st=pa?(pa.st==='ok'?'pariu':'perdida'):s0==='aguardando'&&dias(r.data,hoje)>=PRAZO?'pronta':s0;return{st,t:STR[st]||st,r,prev:s0==='prenhe'&&!pa?addD(r.data,GEST):null}}
+const temBruc=a=>a.b||a.v.some(s=>s.produtos.some(p=>/brucel/i.test(p)));
+const sexo=a=>a.sx==='M'?'Macho':a.sx==='F'?'Fêmea':'—';
+const resRep=x=>x.parto&&x.parto.data?(x.parto.st==='ok'?'Pariu '+fd(x.parto.data):'Cria perdida '+fd(x.parto.data)):x.diag==='prenhe'?'Prenhe':x.diag==='vazia'?'Vazia':'Aguardando';
+
+/* ---------- fotos (miniatura guardada no aparelho) ---------- */
+const memF={};
+async function foto(a){const id=fid(a),v=FOT[id];if(!v)return null;const k='/__foto/'+encodeURIComponent(id)+'?v='+encodeURIComponent(v);if(memF[k])return memF[k];
+  let c=null;try{if('caches'in window){c=await caches.open('dva-fotos');const m=await c.match(k);if(m)return memF[k]=await m.text()}}catch(e){c=null}
+  try{const j=await api('appFoto',{id});if(!j.img)return null;memF[k]=j.img;
+    if(c){for(const q of await c.keys()){if(new URL(q.url).pathname==='/__foto/'+encodeURIComponent(id))await c.delete(q)}await c.put(k,new Response(j.img))}return j.img}catch(e){return null}}
+
+/* ---------- navegação ---------- */
+let pilha=[],cur=null;
+function ir(e,sem){if(!sem&&cur)pilha.push(cur);cur=e;render()}
+function voltar(){fechaOv();if(pilha.length){cur=pilha.pop();render()}else{cur={v:'home'};render()}}
+function topo(t,bk=true){$('#top').innerHTML=`${bk?'<button class="bk" id="bk" aria-label="Voltar">←</button>':'<span class="sp"></span>'}<h2>${esc(t)}</h2><span class="sp"></span>`;if(bk)$('#bk').onclick=voltar}
+const avisoOff=()=>offline&&D?`<div class="aviso">Sem internet · mostrando os dados de ${fd(D.quando)} ${new Date(D.quando).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</div>`:'';
+function render(){const e=cur,C=$('#corpo');C.scrollTop=0;const semNav=['carregando','expirado','semlink','erro'].includes(e.v);$('#nav').style.display=semNav?'none':'flex';
+  $('#nav [data-n="busca"]').style.display=tem('consultas')?'':'none';
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',(b.dataset.n==='home'&&e.v==='home')||(b.dataset.n==='busca'&&e.v==='busca')));
+  (V[e.v]||V.home)(e,C)}
+const tela=(C,tit,txt,bt)=>{$('#top').innerHTML='<span class="sp"></span><h2>DVA Consulta</h2><span class="sp"></span>';C.innerHTML=`<div class="centro"><img src="logo.jpg" alt="Nelore Pintado DVA"><h2>${tit}</h2><p>${txt}</p>${bt?`<div style="max-width:280px;margin:22px auto 0"><button class="bt" id="tb">${bt}</button></div>`:''}</div>`;if(bt)$('#tb').onclick=()=>{ir({v:'carregando'},true);atualizar(true)}};
+const V={
+ carregando(e,C){tela(C,'Nelore Pintado <span style="color:#e8323a">DVA</span>','Carregando o rebanho…')},
+ semlink(e,C){tela(C,'Acesso pelo link','Abra o link de acesso que a fazenda mandou para você. Ele é pessoal e já entra direto no app.')},
+ expirado(e,C){tela(C,'Acesso expirado','Este link não está mais ativo. Peça um novo link para a fazenda.')},
+ erro(e,C){tela(C,'Sem conexão','Não foi possível carregar os dados. Confira a internet e tente de novo.','Tentar de novo')},
+ home(e,C){$('#top').innerHTML=`<span style="font:800 18px Poppins;padding-left:6px">DVA</span><h2 style="text-align:right;font-weight:500;font-size:15px;padding-right:6px">Olá, ${esc(U?U.apelido:'')}</h2>`;
+   const At=A.filter(ativo),pend=At.filter(a=>a.sx==='F'&&a.na&&!temBruc(a)&&addM(a.na,8)>=hoje).length,pre=At.filter(a=>a.sx!=='M'&&repSt(a).st==='prenhe').length,lotes=new Set(At.map(a=>a.lo).filter(Boolean)).size;
+   const T2=[];if(tem('consultas'))T2.push(['busca','Consulta animal','por série e número','<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'],['lotes','Consulta por lote',lotes+' lotes','<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>']);
+   if(tem('reproducao'))T2.push(['repro','Reprodução',pre+' prenhe(s)','<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>']);
+   if(tem('vacinacao'))T2.push(['vac','Vacinação',pend+' sem Brucelose','<path d="M18 2l4 4M17 7l3-3M19 9 9 19l-4 1 1-4L16 6zM14 8l2 2M11 11l2 2M3 21l3-3"/>']);
+   C.innerHTML=`<div class="ban"><img src="logo.jpg" alt=""><div><h3>Nelore Pintado DVA</h3><p>Camapuã-MS · ${At.length} animais ativos</p></div></div>${avisoOff()}
+   <div class="grade">${T2.map(([v,t,s,ic])=>`<button class="tile" data-go="${v}"><svg viewBox="0 0 24 24">${ic}</svg>${t}<small>${s}</small></button>`).join('')}</div>
+   ${D&&D.quando?`<p class="ex" style="text-align:center;margin-top:18px">Dados atualizados em ${fd(D.quando)} às ${new Date(D.quando).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</p>`:''}`;
+   C.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>ir({v:b.dataset.go,f:'prenhe'}))},
+ busca(e,C){topo('Consulta animal');C.innerHTML=`<form class="fl" id="fb"><label for="bs">Série</label><input id="bs" value="${esc(e.s||'DVA')}" autocapitalize="characters" style="text-transform:uppercase"><label for="bn">Número</label><input id="bn" inputmode="numeric" value="${esc(e.n||'')}" placeholder="ex.: 550"><label for="bq">Ou pelo nome</label><input id="bq" value="${esc(e.q||'')}" placeholder="ex.: Safira"><div style="height:16px"></div><button class="bt">Buscar</button><div style="height:10px"></div><button type="button" class="bt g" id="bl">Limpar</button></form>`;
+   $('#bl').onclick=()=>{$('#bn').value='';$('#bq').value='';$('#bn').focus()};
+   $('#fb').onsubmit=ev=>{ev.preventDefault();const s=$('#bs').value.trim().toUpperCase(),n=$('#bn').value.trim(),q=$('#bq').value.trim();cur={v:'busca',s,n,q};document.activeElement.blur();ir({v:'res',s,n,q})}},
+ res(e,C){topo('Resultado da busca');const q=(e.q||'').toUpperCase(),num=e.n?String(+e.n||e.n):'';
+   const L=A.filter(a=>num?((!e.s||a.s===e.s)&&a.n===num):q?(a.no.toUpperCase().includes(q)||key(a).includes(q)):a.s===e.s).sort((x,y)=>x.s.localeCompare(y.s)||(+x.n-+y.n)).slice(0,80);
+   C.innerHTML=`<p class="cnt">${L.length} animal(is) encontrado(s)</p>`+(L.map(a=>`<button class="item" data-k="${esc(key(a))}"><b>${esc(a.no||'Sem nome')} - ${esc(key(a))}<small>${sexo(a)}${a.lo?' · '+esc(a.lo):''}${ativo(a)?'':' · '+SIT[a.si]}</small></b><span class="ch">›</span></button>`).join('')||'<p class="vazio">Nenhum animal com esses dados.</p>');
+   C.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>ir({v:'animal',k:b.dataset.k}))},
+ animal(e,C){const a=byK(e.k);if(!a)return voltar();const c=calc(a);topo(key(a));const comFoto=!!FOT[fid(a)];
+   const txt=`<h3><b>${esc(a.s)}</b> ${esc(a.n)}</h3><p>${esc(a.no||'Sem nome')}</p>`;
+   C.innerHTML=(comFoto?`<div class="hero ft" id="hero"><img alt="Foto ${esc(key(a))}"><div class="hx">${txt}</div></div>`:`<div class="hero">${txt}</div>`)+avisoOff()+`
+   <div class="kpis"><div class="kp r"><small>GMD (últ. 2 pesagens)</small><b>${g3(c.gmd)}</b><small>${c.dd?`${c.u.peso-c.pe.peso>0?'+':''}${kg(c.u.peso-c.pe.peso)} em ${c.dd} dias`:'precisa de 2 pesagens'}</small></div><div class="kp"><small>Peso atual</small><b>${kg(c.u?.peso)}</b><small>${c.u?fd(c.u.data):'sem pesagem'}</small></div></div>
+   ${[['det','Detalhes'],['pes','Pesagens e GMD'],['gen','Genealogia'],...(a.sx!=='M'?[['rep','Reprodutivo']]:[]),['san','Vacinação']].map(([s,t])=>`<button class="item" data-s="${s}"><b>${t}</b><span class="ch">›</span></button>`).join('')}
+   <div style="height:8px"></div><button class="bt" id="bx">Exportar ficha (imagem ou PDF)</button>`;
+   C.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>ir({v:'sub',k:e.k,s:b.dataset.s}));$('#bx').onclick=()=>exportar(a);
+   if(comFoto)foto(a).then(f=>{const h=$('#hero');if(!h||cur.k!==e.k||cur.v!=='animal')return;if(!f){h.outerHTML=`<div class="hero">${txt}</div>`;return}const im=h.querySelector('img');im.onload=()=>im.classList.add('on');im.src=f})},
+ sub(e,C){const a=byK(e.k);if(!a)return voltar();const c=calc(a),TT={det:'Detalhes',pes:'Pesagens e GMD',gen:'Genealogia',rep:'Reprodutivo',san:'Vacinação'};topo(TT[e.s]);C.innerHTML=`<p class="nm">${esc((a.no||'Sem nome')+' - '+key(a))}</p>`+SUB[e.s](a,c)},
+ lotes(e,C){topo('Consulta por lote');const G={};A.filter(ativo).forEach(a=>{const l=a.lo||'Sem lote';(G[l]=G[l]||[]).push(a)});
+   C.innerHTML=avisoOff()+(Object.entries(G).sort((x,y)=>x[0].localeCompare(y[0],'pt')).map(([l,L])=>{const gs=L.map(a=>calc(a).gmd).filter(v=>v!=null),m=gs.length?gs.reduce((s,v)=>s+v,0)/gs.length:null;return`<button class="item" data-l="${esc(l)}"><b>${esc(l)}<small>${L.length} animais · GMD médio ${g3(m)}</small></b><span class="ch">›</span></button>`}).join('')||'<p class="vazio">Nenhum lote.</p>');
+   C.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>ir({v:'lote',l:b.dataset.l}))},
+ lote(e,C){topo('Lote');const L=A.filter(a=>ativo(a)&&(a.lo||'Sem lote')===e.l).map(a=>({a,c:calc(a)})).sort((x,y)=>(y.c.gmd??-9)-(x.c.gmd??-9));
+   C.innerHTML=`<p class="nm">${esc(e.l)} · ${L.length} animais</p><div class="cardx"><table><thead><tr><th>Animal</th><th class="n">Peso</th><th class="n">GMD</th></tr></thead><tbody>${L.map(({a,c})=>`<tr data-k="${esc(key(a))}"><td><b>${esc(key(a))}</b><div style="font-size:11px;color:#8a8385">${esc(a.no)}</div></td><td class="n">${kg(c.u?.peso)}</td><td class="n ${c.gmd==null?'':c.gmd>=0?'up':'dn'}">${g3(c.gmd)}</td></tr>`).join('')}</tbody></table></div><p class="ex">Toque num animal para abrir a ficha. Ordenado pelo maior GMD.</p>`;
+   C.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>ir({v:'animal',k:b.dataset.k}))},
+ repro(e,C){topo('Reprodução');const F=A.filter(a=>ativo(a)&&a.sx!=='M').map(a=>({a,r:repSt(a)})).filter(x=>x.r.st!=='sem');
+   const grp={prenhe:['prenhe'],pariu:['pariu','perdida'],aguardando:['aguardando','pronta'],vazia:['vazia']},n=g=>F.filter(x=>grp[g].includes(x.r.st)).length,f=grp[e.f]?e.f:'prenhe';
+   const L=F.filter(x=>grp[f].includes(x.r.st)).sort((x,y)=>f==='prenhe'?(x.r.prev<y.r.prev?-1:1):(x.r.r.data<y.r.r.data?1:-1));
+   C.innerHTML=avisoOff()+`<div class="tabs">${[['prenhe','Prenhes'],['pariu','Paridas'],['aguardando','Aguardando'],['vazia','Vazias']].map(([s,t])=>`<button data-f="${s}" class="${f===s?'on':''}">${t} · ${n(s)}</button>`).join('')}</div>`+
+    (L.map(({a,r})=>`<button class="item${tem('consultas')?'':' est'}" data-k="${esc(key(a))}"><b>${esc(key(a))} <span style="font-weight:500">${esc(a.no)}</span><small>${r.r.tipo==='MN'?'Monta':'Inseminação'} ${fd(r.r.data)}${r.r.touro?' · '+esc(r.r.touro):''}${r.prev?' · parto previsto '+fd(r.prev):''}${r.st==='pariu'||r.st==='perdida'?' · '+fd(r.r.parto.data):''}</small></b><span class="st ${r.st}">${esc(r.st==='pronta'?'Pronta':r.t)}</span></button>`).join('')||'<p class="vazio">Nenhuma fêmea nessa situação.</p>');
+   C.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{cur.f=b.dataset.f;render()});if(tem('consultas'))C.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>ir({v:'animal',k:b.dataset.k}))},
+ vac(e,C){topo('Vacinação');const P=A.filter(a=>ativo(a)&&a.sx==='F'&&a.na&&!temBruc(a)).map(a=>({a,lim:addM(a.na,8)})).filter(x=>x.lim>=hoje).sort((x,y)=>x.lim<y.lim?-1:1);
+   const Dt={};A.forEach(a=>a.v.forEach(s=>{(Dt[s.data]=Dt[s.data]||{n:0,p:new Set()}).n++;s.produtos.forEach(p=>Dt[s.data].p.add(p))}));const todas=!!e.todas;
+   C.innerHTML=avisoOff()+`<div class="cardx"><h3>Brucelose pendente · ${P.length} bezerra(s)</h3>${(todas?P:P.slice(0,10)).map(x=>{const r=dias(hoje,x.lim);return`<div class="item est" style="box-shadow:none;background:#f6f4f4"><b>${esc(key(x.a))}<small>${esc(x.a.no)} · completa 8 meses em ${fd(x.lim)}</small></b><span class="st ${r<=30?'atr':'ok'}">${r} dias</span></div>`}).join('')||'<p class="vazio">Nenhuma bezerra pendente.</p>'}${!todas&&P.length>10?`<button class="bt g" id="vt">Ver todas (${P.length})</button>`:''}</div>
+   <div class="cardx"><h3>Aplicações registradas</h3>${Object.entries(Dt).sort((x,y)=>x[0]<y[0]?1:-1).map(([d,o])=>`<button class="item" data-d="${d}" style="box-shadow:none;background:#f6f4f4"><b>${fd(d)}<small>${o.n} animais · ${esc([...o.p].join(', '))}</small></b><span class="ch">›</span></button>`).join('')||'<p class="vazio">Nenhuma aplicação.</p>'}</div>`;
+   if($('#vt'))$('#vt').onclick=()=>{cur.todas=1;render()};C.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>ir({v:'vacd',d:b.dataset.d}))},
+ vacd(e,C){topo(fd(e.d));const L=A.filter(a=>a.v.some(s=>s.data===e.d)).sort((x,y)=>x.s.localeCompare(y.s)||(+x.n-+y.n));
+   C.innerHTML=`<p class="cnt">${L.length} animais tratados</p>`+L.map(a=>`<button class="item${tem('consultas')?'':' est'}" data-k="${esc(key(a))}"><b>${esc(key(a))}<small>${esc(a.v.filter(s=>s.data===e.d).flatMap(s=>s.produtos).join(', '))}</small></b>${tem('consultas')?'<span class="ch">›</span>':''}</button>`).join('');
+   if(tem('consultas'))C.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>ir({v:'animal',k:b.dataset.k}))}
+};
+const vacs=a=>a.v.slice().sort((x,y)=>x.data<y.data?1:-1);
+const SUB={
+ det:a=>{const r=repSt(a);return`<div class="cardx kv">${[['Série / número',key(a)],['Nome',a.no||'—'],['Sexo',sexo(a)],['Nascimento',fd(a.na)+(a.na?' ('+idade(a.na)+')':'')],['Lote',a.lo||'—'],['Situação',SIT[a.si]||a.si],
+   ...(a.sd?[['Data da saída',fd(a.sd[0])],['Observação da saída',a.sd[1]||'—']]:[]),...(a.sx!=='M'?[['Situação reprodutiva',r.t+(r.prev?' · parto previsto '+fd(r.prev):'')]]:[]),['Raça','Nelore'],['Localidade','Camapuã/MS']]
+   .map(([k,v])=>`<div${String(v).length>22?' class="w"':''}><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>`},
+ pes:(a,c)=>`<div class="kpis"><div class="kp r"><small>GMD últimas 2</small><b>${g3(c.gmd)}</b></div><div class="kp"><small>GMD acumulado</small><b>${g3(c.tot)}</b></div></div><div class="cardx"><table><thead><tr><th>Data</th><th class="n">Peso</th><th class="n">Dias</th><th class="n">Ganho</th><th class="n">GMD</th></tr></thead><tbody>${linhas(c).reverse().map(x=>`<tr><td>${fd(x.p.data)}</td><td class="n">${kg(x.p.peso)}</td><td class="n">${x.d??'—'}</td><td class="n ${x.g==null?'':x.g>=0?'up':'dn'}">${x.g==null?'—':(x.g>0?'+':'')+kg(x.g)}</td><td class="n">${g3(x.gm)}</td></tr>`).join('')||'<tr><td colspan="5" class="vazio">Sem pesagens.</td></tr>'}</tbody></table></div>`,
+ gen:a=>{const[pai,mae,aP,vP,aM,vM]=a.g;return`<div class="cardx gen"><div class="gn me"><small>${esc(key(a))}</small><b>${esc(a.no||'—')}</b></div><div class="gn pai"><small>Pai</small><b>${esc(pai||'—')}</b></div><div class="gn mae"><small>Mãe</small><b>${esc(mae||'—')}</b></div><div class="gh">Avós paternos</div><div class="gn"><small>Avô paterno</small><b>${esc(aP||'—')}</b></div><div class="gn"><small>Avó paterna</small><b>${esc(vP||'—')}</b></div><div class="gh">Avós maternos</div><div class="gn"><small>Avô materno</small><b>${esc(aM||'—')}</b></div><div class="gn"><small>Avó materna</small><b>${esc(vM||'—')}</b></div></div>`},
+ rep:a=>{const r=repSt(a);return`<div class="cardx" style="text-align:center"><span class="st ${r.st}" style="font-size:15px;padding:6px 14px">${esc(r.t)}</span>${r.prev?`<p style="margin:10px 0 0">Parto previsto: <b>${fd(r.prev)}</b></p>`:''}</div><div class="cardx"><table><thead><tr><th>Cobertura</th><th>Touro</th><th>Resultado</th></tr></thead><tbody>${a.r.slice().reverse().map(x=>`<tr><td>${fd(x.data)}<div style="font-size:11px;color:#8a8385">${x.tipo==='MN'?'Monta':'IA'}</div></td><td>${esc(x.touro||'—')}</td><td>${resRep(x)}</td></tr>`).join('')||'<tr><td colspan="3" class="vazio">Nenhuma cobertura.</td></tr>'}</tbody></table></div>`},
+ san:a=>`<div class="cardx">${a.b?'<p class="ex" style="margin-top:0">Brucelose: vacinada antes do sistema.</p>':''}<table><thead><tr><th>Data</th><th>Produtos</th></tr></thead><tbody>${vacs(a).map(s=>`<tr><td style="white-space:nowrap">${fd(s.data)}</td><td>${esc(s.produtos.join(', '))}${s.obs?`<div style="font-size:11px;color:#8a8385">${esc(s.obs)}</div>`:''}</td></tr>`).join('')||'<tr><td colspan="2" class="vazio">Sem aplicações.</td></tr>'}</tbody></table></div>`
+};
+
+/* ---------- exportação: ficha em imagem (PNG) ou PDF de uma página ---------- */
+const logoImg=new Image();logoImg.src='logo.jpg';
+function ficha(a,img){const c=calc(a),r=repSt(a),W=1080,pad=56,L=linhas(c).slice(-10).reverse(),Vc=vacs(a).slice(0,14),cv=document.createElement('canvas');cv.width=W;cv.height=1600+L.length*44+Vc.length*46;const x=cv.getContext('2d');
+  const fit=(s,w)=>{s=String(s);if(x.measureText(s).width<=w)return s;while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'};
+  const t=(s,X,Y,f,col,al,mw)=>{x.font=f;x.fillStyle=col||'#2a2627';x.textAlign=al||'left';x.fillText(mw?fit(s,mw):String(s),X,Y)},rr=(X,Y,w,h,rad,col)=>{x.fillStyle=col;x.beginPath();x.roundRect(X,Y,w,h,rad);x.fill()};
+  /* cabeçalho: foto do animal ao lado do nome (com o logo pequeno no canto); sem foto, o logo grande */
+  x.fillStyle='#fff';x.fillRect(0,0,W,cv.height);const HH=300,FW=340,FH=250,FX=pad,FY=25;x.fillStyle='#332f30';x.fillRect(0,0,W,HH);let tx;
+  if(img&&img.naturalWidth){x.save();x.beginPath();x.roundRect(FX,FY,FW,FH,22);x.clip();const r=Math.max(FW/img.naturalWidth,FH/img.naturalHeight),sw=FW/r,sh=FH/r;x.drawImage(img,(img.naturalWidth-sw)/2,(img.naturalHeight-sh)/2,sw,sh,FX,FY,FW,FH);x.restore();
+    x.strokeStyle='#ffffff40';x.lineWidth=3;x.beginPath();x.roundRect(FX,FY,FW,FH,22);x.stroke();tx=FX+FW+40;rr(W-pad-96,FY,96,96,16,'#fff');try{x.drawImage(logoImg,W-pad-90,FY+4,84,88)}catch(e){}}
+  else{rr(FX,FY+15,210,220,24,'#fff');try{x.drawImage(logoImg,FX+12,FY+25,186,200)}catch(e){}tx=FX+250}
+  t(key(a),tx,FY+150,'800 64px Poppins','#fff','left',W-tx-pad-(img?110:0));t(a.no||'Sem nome',tx,FY+198,'600 32px Inter','#e9e4e4','left',W-tx-pad);t('Nelore Pintado DVA · Camapuã-MS · '+fd(hoje),tx,FY+240,'400 22px Inter','#bdb5b6','left',W-tx-pad);
+  let y=HH;x.fillStyle='#e8323a';x.fillRect(0,y,W,8);y+=50;const kp=[['GMD (últ. 2)',g3(c.gmd)],['Peso atual',kg(c.u?.peso)],['GMD acumulado',g3(c.tot)],['Situação',SIT[a.si]||a.si]],bw=(W-2*pad-36)/4;
+  kp.forEach(([k,v],i)=>{const X=pad+i*(bw+12);rr(X,y,bw,120,18,i?'#f4f2f2':'#e8323a');t(k,X+20,y+42,'500 22px Inter',i?'#6d6668':'#ffe1e2');t(v,X+20,y+92,'700 36px Poppins',i?'#2a2627':'#fff','left',bw-30)});
+  y+=170;const inf=[['Sexo',sexo(a)],['Nascimento',fd(a.na)+(a.na?' ('+idade(a.na)+')':'')],['Lote',a.lo||'—'],...(a.sx!=='M'?[['Reprodutivo',r.t+(r.prev?' · parto '+fd(r.prev):'')]]:[]),...(a.sd?[['Saída',fd(a.sd[0])+(a.sd[1]?' · '+a.sd[1]:'')]]:[])];
+  inf.forEach(([k,v],i)=>{t(k,pad,y+i*46,'400 26px Inter','#6d6668');t(v,pad+230,y+i*46,'600 26px Inter','#2a2627','left',W-2*pad-230)});y+=inf.length*46+30;
+  const[pai,mae,aP,vP,aM,vM]=a.g;t('Genealogia',pad,y,'700 30px Poppins');y+=24;const gw=(W-2*pad-16)/2,box=(X,Y,w,lab,v,dk)=>{rr(X,Y,w,78,14,dk?'#332f30':'#f4f2f2');t(lab,X+18,Y+30,'500 20px Inter',dk?'#cfc8c9':'#8a8385');t(v||'—',X+18,Y+62,'600 24px Inter',dk?'#fff':'#2a2627','left',w-30)};
+  box(pad,y,gw,'Pai',pai,1);box(pad+gw+16,y,gw,'Mãe',mae,1);y+=92;box(pad,y,(gw-8)/2,'Avô paterno',aP);box(pad+(gw+8)/2,y,(gw-8)/2,'Avó paterna',vP);box(pad+gw+16,y,(gw-8)/2,'Avô materno',aM);box(pad+gw+16+(gw+8)/2,y,(gw-8)/2,'Avó materna',vM);y+=130;
+  t('Pesagens',pad,y,'700 30px Poppins');y+=20;rr(pad,y,W-2*pad,50,10,'#332f30');[['Data',pad+18,'left'],['Peso',pad+400,'right'],['Dias',pad+560,'right'],['Ganho',pad+760,'right'],['GMD',W-pad-18,'right']].forEach(([h,X,al])=>t(h,X,y+34,'600 22px Inter','#fff',al));y+=50;
+  if(!L.length){t('Sem pesagens.',pad+18,y+32,'400 22px Inter','#8a8385');y+=44}
+  L.forEach((z,i)=>{if(i%2)rr(pad,y,W-2*pad,44,0,'#faf8f8');t(fd(z.p.data),pad+18,y+30,'400 22px Inter');t(kg(z.p.peso),pad+400,y+30,'400 22px Inter','#2a2627','right');t(z.d==null?'—':String(z.d),pad+560,y+30,'400 22px Inter','#2a2627','right');t(z.g==null?'—':(z.g>0?'+':'')+kg(z.g),pad+760,y+30,'600 22px Inter',z.g==null?'#2a2627':z.g>=0?'#1d7a45':'#c61f27','right');t(g3(z.gm),W-pad-18,y+30,'400 22px Inter','#2a2627','right');y+=44});
+  y+=46;t('Vacinação',pad,y,'700 30px Poppins');if(a.b)t('Brucelose aplicada antes do sistema',W-pad,y,'400 20px Inter','#8a8385','right');y+=20;rr(pad,y,W-2*pad,50,10,'#332f30');t('Data',pad+18,y+34,'600 22px Inter','#fff');t('Produtos',pad+190,y+34,'600 22px Inter','#fff');y+=50;
+  if(!Vc.length){t('Sem aplicações.',pad+18,y+32,'400 22px Inter','#8a8385');y+=46}
+  Vc.forEach((s,i)=>{if(i%2)rr(pad,y,W-2*pad,46,0,'#faf8f8');t(fd(s.data),pad+18,y+31,'400 22px Inter');t(s.produtos.join(', ')+(s.obs?' · '+s.obs:''),pad+190,y+31,'400 22px Inter','#2a2627','left',W-2*pad-210);y+=46});
+  if(a.v.length>Vc.length){t(`+ ${a.v.length-Vc.length} aplicação(ões) mais antiga(s) no app`,pad+18,y+32,'400 20px Inter','#8a8385');y+=44}
+  y+=50;x.fillStyle='#e8323a';x.fillRect(0,y,W,6);t('Gerado pelo app Nelore Pintado DVA',W/2,y+50,'500 22px Inter','#8a8385','center');
+  const out=document.createElement('canvas');out.width=W;out.height=y+80;const o=out.getContext('2d');o.fillStyle='#fff';o.fillRect(0,0,W,out.height);o.drawImage(cv,0,0);return out}
+/* PDF de uma página com a imagem da ficha (sem bibliotecas externas) */
+function pdfDe(jpgUrl,w,h){const bin=atob(jpgUrl.split(',')[1]),PW=595.28,PH=+(PW*h/w).toFixed(2),parts=[],off=[];let len=0;const add=s=>{parts.push(s);len+=s.length};
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');const obj=(n,s)=>{off[n]=len;add(n+' 0 obj\n'+s+'\nendobj\n')};
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4,`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bin.length} >>\nstream\n${bin}\nendstream`);
+  const cs=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;obj(5,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+  const xr=len;add('xref\n0 6\n0000000000 65535 f \n'+[1,2,3,4,5].map(n=>String(off[n]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  const s=parts.join(''),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return new Blob([u],{type:'application/pdf'})}
+const blobDe=url=>{const b=atob(url.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:url.slice(5,url.indexOf(';'))})};
+async function compartilhar(blob,nome,msgEl){const f=new File([blob],nome,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:nome});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=nome;l.target='_blank';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  if(msgEl)msgEl.textContent='Arquivo gerado. Se não abriu a tela de compartilhar, ele foi salvo nos downloads.'}
+function exportar(a){const S=$('#sheet'),nome=`ficha-${a.s}-${a.n}`;S.innerHTML=`<h3>Exportar ficha · ${esc(key(a))}</h3><div id="xo"><p class="vazio">Gerando a ficha…</p></div><div class="grade" style="margin:12px 0"><button class="bt" id="xp" disabled>Imagem (PNG)</button><button class="bt g" id="xf" disabled>PDF</button></div><p class="ex" id="xm">Toque no formato para abrir a tela de compartilhar (WhatsApp, Fotos, e-mail, Arquivos).</p><button class="bt g" id="xc">Fechar</button>`;$('#ov').classList.add('on');
+  $('#xc').onclick=fechaOv;let png=null,pdf=null;
+  const carregaImg=src=>new Promise(ok=>{if(!src)return ok(null);const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=src});
+  Promise.all([document.fonts?document.fonts.ready:null,FOT[fid(a)]?foto(a).then(carregaImg):null]).then(([,img])=>{const cv=ficha(a,img),u=cv.toDataURL('image/png');png=blobDe(u);pdf=pdfDe(cv.toDataURL('image/jpeg',.9),cv.width,cv.height);
+    $('#xo').innerHTML=`<img src="${u}" alt="Ficha de ${esc(key(a))}">`;$('#xp').disabled=false;$('#xf').disabled=false});
+  $('#xp').onclick=()=>png&&compartilhar(png,nome+'.png',$('#xm'));$('#xf').onclick=()=>pdf&&compartilhar(pdf,nome+'.pdf',$('#xm'))}
+function fechaOv(){$('#ov').classList.remove('on')}
+$('#ov').onclick=e=>{if(e.target.id==='ov')fechaOv()};
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{fechaOv();const n=b.dataset.n;if(n==='home'){pilha=[];ir({v:'home'},true)}else if(n==='busca'){pilha=[{v:'home'}];ir({v:'busca'},true)}else atualizar(true)});
+
+/* ---------- início ---------- */
+if(!T)ir({v:'semlink'},true);
+else if(!SERV)tela($('#corpo'),'App não configurado','Falta o endereço do servidor no arquivo config.js.');
+else{monta();if(D&&U&&D.animais)ir({v:'home'},true);else ir({v:'carregando'},true);atualizar()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&T&&D&&Date.now()-new Date(D.quando)>5*60e3)atualizar()});
+if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
