@@ -73,6 +73,13 @@ tr[data-k]{cursor:pointer}
 .sheet{background:var(--bg);width:100%;border-radius:22px 22px 0 0;padding:16px 16px calc(22px + env(safe-area-inset-bottom));max-height:92%;overflow:auto}
 .sheet h3{font-size:17px;margin-bottom:10px}.sheet img{width:100%;border-radius:10px;box-shadow:0 4px 14px #0002;background:#fff;display:block}
 .ex{font-size:12px;color:var(--mute);margin:6px 0 10px}
+.opc{background:#fff;border-radius:12px;padding:12px 14px;margin:10px 0}.opc h4{margin:0 0 8px;font:600 13px Poppins;color:var(--gr)}
+.seg2{display:flex;flex-wrap:wrap;gap:6px}.seg2 button{all:unset;cursor:pointer;font:600 13px Inter;border:1.5px solid #ddd6d6;border-radius:18px;padding:6px 12px;color:#4a4445}.seg2 button.on{background:var(--gr);border-color:var(--gr);color:#fff}
+.ckl{display:flex;align-items:center;gap:10px;font-size:14px;padding:6px 0}.ckl input{width:20px;height:20px;accent-color:#e8323a;margin:0}
+.fbt{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;top:10px;right:12px;z-index:2;display:flex;align-items:center;gap:6px;background:#000000a0;color:#fff;font:600 13px Inter;border-radius:18px;padding:7px 12px}
+.fbt svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.dose{font:700 12px Inter;border-radius:6px;padding:3px 8px;white-space:nowrap}.dose.ok{background:#e6f5ec;color:#1d7a45}.dose.pouco{background:#fff4d6;color:#7a5600}.dose.zero{background:#fdeced;color:#b01e25}
+.busq{width:100%;font:15px Inter;padding:11px 12px;border-radius:10px;border:1.5px solid #d8d1d1;background:#fff;margin-bottom:10px}
 .vazio{color:var(--mute);font-size:14px;text-align:center;padding:16px}
 .aviso{background:#fff4d6;color:#7a5600;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:12px}
 .centro{text-align:center;padding:40px 10px}
@@ -102,6 +109,8 @@ const hj=()=>{const H=new Date();H.setMinutes(H.getMinutes()-H.getTimezoneOffset
 const fd=s=>s?String(s).slice(0,10).split('-').reverse().join('/'):'—',kg=v=>v==null||!isFinite(v)?'—':(+v).toLocaleString('pt-BR',{maximumFractionDigits:1})+' kg',g3=v=>v==null||!isFinite(v)?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3});
 const dias=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5),addD=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)},addM=(d,n)=>{const x=new Date(d+'T12:00:00');x.setMonth(x.getMonth()+n);return x.toISOString().slice(0,10)};
 const idade=n=>{if(!n)return'';const m=(new Date()-new Date(n+'T12:00:00'))/(864e5*30.4375);if(m<0)return'';const a=Math.floor(m/12),r=Math.floor(m%12);return a?`${a}a ${r}m`:`${r} meses`};
+const normNum=n=>{n=String(n||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return/^\d+$/.test(n)?String(+n):n};
+const porNum=(x,y)=>x.s.localeCompare(y.s)||String(x.n).localeCompare(String(y.n),'pt',{numeric:true});
 const SIT={ativo:'Ativo',vendido:'Vendido',abate:'Abate',morte:'Morte'};
 const GEST=292,PRAZO=30;
 
@@ -112,15 +121,17 @@ if(tURL&&tURL!==ls.get('dva-t','')){ls.del('dva-dados');ls.set('dva-t',tURL)}
 
 /* ---------- dados ---------- */
 let D=ls.get('dva-dados',null),A=[],U=null,FOT={},carregando=false,offline=false;
-const tem=m=>!!U&&U.acessos.includes(m);
+const tem=m=>{if(!U)return false;const A0=U.acessos||[],novo=A0.includes('v2')||A0.some(x=>['lotes','semen','exportar','fotos'].includes(x));
+  if(!novo){if(m==='lotes'||m==='exportar')return A0.includes('consultas');if(m==='semen')return A0.includes('reproducao')}return A0.includes(m)};
 const key=a=>a.s+' '+a.n,fid=a=>a.s+'-'+a.n,byK=k=>A.find(a=>key(a)===k),ativo=a=>(a.si||'ativo')==='ativo';
-function monta(){if(!D)return;U=D.usuario;FOT=D.fotos||{};
+let TOU=[];
+function monta(){if(!D)return;U=D.usuario;FOT=D.fotos||{};TOU=(D.touros||[]).map(([nome,pai,am,pel,ca,cor,saldo])=>({nome,pai,am,pel,ca,cor,saldo:+saldo||0})).sort((x,y)=>x.nome.localeCompare(y.nome,'pt'));
   A=(D.animais||[]).map(o=>({...o,p:(o.p||[]).map(([data,peso])=>({data,peso})),v:(o.v||[]).map(([data,produtos,obs])=>({data,produtos:produtos||[],obs:obs||''})),
     r:(o.r||[]).map(([data,tipo,touro,diag,dd,ps,pd,mot])=>({data,tipo,touro,diag,dd,parto:ps?{st:ps,data:pd,mot}:null})).sort((x,y)=>x.data<y.data?-1:1),g:o.g||['','','','','','']}))}
 async function api(acao,o){const r=await fetch(SERV,{method:'POST',body:JSON.stringify({acao,t:T,...(o||{})})});const j=await r.json();if(!j.ok){const e=new Error(j.erro||'erro');e.cod=j.erro;throw e}return j}
 async function atualizar(manual){if(carregando||!T||!SERV)return;carregando=true;navGira(true);
   try{const j=await api('appDados',{seq:D&&D.animais?D.seq:-1});hoje=hj();
-    D={...(D||{}),usuario:j.usuario,fotos:j.fotos,seq:j.seq,quando:new Date().toISOString(),...(j.igual?{}:{animais:j.animais})};
+    D={...(D||{}),usuario:j.usuario,fotos:j.fotos,seq:j.seq,quando:new Date().toISOString(),...(j.igual?{}:{animais:j.animais,touros:j.touros||[]})};
     if(!ls.set('dva-dados',D))console.warn('sem espaço para guardar os dados');offline=false;monta();if(!cur||cur.v==='carregando'||cur.v==='erro')ir({v:'home'},true);else render()}
   catch(e){if(e.cod==='expirado'){ls.del('dva-dados');D=null;A=[];U=null;pilha=[];ir({v:'expirado'},true)}
     else{offline=true;if(!D){pilha=[];ir({v:'erro'},true)}else if(manual||cur)render()}}
@@ -162,50 +173,62 @@ const V={
  erro(e,C){tela(C,'Sem conexão','Não foi possível carregar os dados. Confira a internet e tente de novo.','Tentar de novo')},
  home(e,C){$('#top').innerHTML=`<span style="font:800 18px Poppins;padding-left:6px">DVA</span><h2 style="text-align:right;font-weight:500;font-size:15px;padding-right:6px">Olá, ${esc(U?U.apelido:'')}</h2>`;
    const At=A.filter(ativo),pend=At.filter(a=>a.sx==='F'&&a.na&&!temBruc(a)&&addM(a.na,8)>=hoje).length,pre=At.filter(a=>a.sx!=='M'&&repSt(a).st==='prenhe').length,lotes=new Set(At.map(a=>a.lo).filter(Boolean)).size;
-   const T2=[];if(tem('consultas'))T2.push(['busca','Consulta animal','por série e número','<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'],['lotes','Consulta por lote',lotes+' lotes','<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>']);
+   const T2=[];if(tem('consultas'))T2.push(['busca','Consulta animal','por série e número','<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>']);if(tem('lotes'))T2.push(['lotes','Consulta por lote',lotes+' lotes','<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>']);
    if(tem('reproducao'))T2.push(['repro','Reprodução',pre+' prenhe(s)','<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>']);
+   if(tem('semen'))T2.push(['semen','Estoque de sêmen',TOU.reduce((s,t)=>s+Math.max(0,t.saldo),0)+' doses','<path d="M9 2h6M10 2v5.5L6.5 15a5.5 5.5 0 0 0 11 0L14 7.5V2"/><path d="M7.5 13h9"/>']);
    if(tem('vacinacao'))T2.push(['vac','Vacinação',pend+' sem Brucelose','<path d="M18 2l4 4M17 7l3-3M19 9 9 19l-4 1 1-4L16 6zM14 8l2 2M11 11l2 2M3 21l3-3"/>']);
    C.innerHTML=`<div class="ban"><img src="logo.jpg" alt=""><div><h3>Nelore Pintado DVA</h3><p>Camapuã-MS · ${At.length} animais ativos</p></div></div>${avisoOff()}
    <div class="grade">${T2.map(([v,t,s,ic])=>`<button class="tile" data-go="${v}"><svg viewBox="0 0 24 24">${ic}</svg>${t}<small>${s}</small></button>`).join('')}</div>
    ${D&&D.quando?`<p class="ex" style="text-align:center;margin-top:18px">Dados atualizados em ${fd(D.quando)} às ${new Date(D.quando).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</p>`:''}`;
    C.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>ir({v:b.dataset.go,f:'prenhe'}))},
- busca(e,C){topo('Consulta animal');C.innerHTML=`<form class="fl" id="fb"><label for="bs">Série</label><input id="bs" value="${esc(e.s||'DVA')}" autocapitalize="characters" style="text-transform:uppercase"><label for="bn">Número</label><input id="bn" inputmode="numeric" value="${esc(e.n||'')}" placeholder="ex.: 550"><label for="bq">Ou pelo nome</label><input id="bq" value="${esc(e.q||'')}" placeholder="ex.: Safira"><div style="height:16px"></div><button class="bt">Buscar</button><div style="height:10px"></div><button type="button" class="bt g" id="bl">Limpar</button></form>`;
+ busca(e,C){topo('Consulta animal');C.innerHTML=`<form class="fl" id="fb"><label for="bs">Série</label><input id="bs" value="${esc(e.s||'DVA')}" autocapitalize="characters" style="text-transform:uppercase"><label for="bn">Número</label><input id="bn" autocapitalize="characters" value="${esc(e.n||'')}" placeholder="ex.: 550 ou C9231" style="text-transform:uppercase"><label for="bq">Ou pelo nome</label><input id="bq" value="${esc(e.q||'')}" placeholder="ex.: Safira"><div style="height:16px"></div><button class="bt">Buscar</button><div style="height:10px"></div><button type="button" class="bt g" id="bl">Limpar</button></form>`;
    $('#bl').onclick=()=>{$('#bn').value='';$('#bq').value='';$('#bn').focus()};
    $('#fb').onsubmit=ev=>{ev.preventDefault();const s=$('#bs').value.trim().toUpperCase(),n=$('#bn').value.trim(),q=$('#bq').value.trim();cur={v:'busca',s,n,q};document.activeElement.blur();ir({v:'res',s,n,q})}},
- res(e,C){topo('Resultado da busca');const q=(e.q||'').toUpperCase(),num=e.n?String(+e.n||e.n):'';
-   const L=A.filter(a=>num?((!e.s||a.s===e.s)&&a.n===num):q?(a.no.toUpperCase().includes(q)||key(a).includes(q)):a.s===e.s).sort((x,y)=>x.s.localeCompare(y.s)||(+x.n-+y.n)).slice(0,80);
+ res(e,C){topo('Resultado da busca');const q=(e.q||'').toUpperCase(),num=normNum(e.n);
+   const L=A.filter(a=>num?((!e.s||a.s===e.s)&&a.n===num):q?(a.no.toUpperCase().includes(q)||key(a).includes(q)):a.s===e.s).sort(porNum).slice(0,80);
    C.innerHTML=`<p class="cnt">${L.length} animal(is) encontrado(s)</p>`+(L.map(a=>`<button class="item" data-k="${esc(key(a))}"><b>${esc(a.no||'Sem nome')} - ${esc(key(a))}<small>${sexo(a)}${a.lo?' · '+esc(a.lo):''}${ativo(a)?'':' · '+SIT[a.si]}</small></b><span class="ch">›</span></button>`).join('')||'<p class="vazio">Nenhum animal com esses dados.</p>');
    C.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>ir({v:'animal',k:b.dataset.k}))},
  animal(e,C){const a=byK(e.k);if(!a)return voltar();const c=calc(a);topo(key(a));const comFoto=!!FOT[fid(a)];
-   const txt=`<h3><b>${esc(a.s)}</b> ${esc(a.n)}</h3><p>${esc(a.no||'Sem nome')}</p>`;
-   C.innerHTML=(comFoto?`<div class="hero ft" id="hero"><img alt="Foto ${esc(key(a))}"><div class="hx">${txt}</div></div>`:`<div class="hero">${txt}</div>`)+avisoOff()+`
+   const txt=`<h3><b>${esc(a.s)}</b> ${esc(a.n)}</h3><p>${esc(a.no||'Sem nome')}</p>`,fb=tem('fotos')?`<label class="fbt"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>${comFoto?'Trocar foto':'Adicionar foto'}<input type="file" accept="image/*" id="fin" hidden></label>`:'';
+   C.innerHTML=(comFoto?`<div class="hero ft" id="hero">${fb}<img alt="Foto ${esc(key(a))}"><div class="hx">${txt}</div></div>`:`<div class="hero" style="${fb?'padding-top:46px':''}">${fb}${txt}</div>`)+avisoOff()+`
    <div class="kpis"><div class="kp r"><small>GMD (últ. 2 pesagens)</small><b>${g3(c.gmd)}</b><small>${c.dd?`${c.u.peso-c.pe.peso>0?'+':''}${kg(c.u.peso-c.pe.peso)} em ${c.dd} dias`:'precisa de 2 pesagens'}</small></div><div class="kp"><small>Peso atual</small><b>${kg(c.u?.peso)}</b><small>${c.u?fd(c.u.data):'sem pesagem'}</small></div></div>
-   ${[['det','Detalhes'],['pes','Pesagens e GMD'],['gen','Genealogia'],...(a.sx!=='M'?[['rep','Reprodutivo']]:[]),['san','Vacinação']].map(([s,t])=>`<button class="item" data-s="${s}"><b>${t}</b><span class="ch">›</span></button>`).join('')}
-   <div style="height:8px"></div><button class="bt" id="bx">Exportar ficha (imagem ou PDF)</button>`;
-   C.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>ir({v:'sub',k:e.k,s:b.dataset.s}));$('#bx').onclick=()=>exportar(a);
+   ${[['det','Detalhes'],['pes','Pesagens e GMD'],['gen','Genealogia'],...(a.sx!=='M'?[['rep','Reprodutivo']]:[]),['san','Vacinação'],...(a.sx?[['cri',a.sx==='M'?'Filhos':'Crias',crias(a).length]]:[])].map(([s,t,n])=>`<button class="item" data-s="${s}"><b>${t}${n!=null?`<small>${n} registrado(s)</small>`:''}</b><span class="ch">›</span></button>`).join('')}
+   ${tem('exportar')?'<div style="height:8px"></div><button class="bt" id="bx">Exportar ficha (imagem ou PDF)</button>':''}`;
+   C.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>ir({v:'sub',k:e.k,s:b.dataset.s}));if($('#bx'))$('#bx').onclick=()=>exportar(a);if($('#fin'))$('#fin').onchange=ev=>{const f=ev.target.files[0];ev.target.value='';if(f)enviarFoto(a,f)};
    if(comFoto)foto(a).then(f=>{const h=$('#hero');if(!h||cur.k!==e.k||cur.v!=='animal')return;if(!f){h.outerHTML=`<div class="hero">${txt}</div>`;return}const im=h.querySelector('img');im.onload=()=>im.classList.add('on');im.src=f})},
- sub(e,C){const a=byK(e.k);if(!a)return voltar();const c=calc(a),TT={det:'Detalhes',pes:'Pesagens e GMD',gen:'Genealogia',rep:'Reprodutivo',san:'Vacinação'};topo(TT[e.s]);C.innerHTML=`<p class="nm">${esc((a.no||'Sem nome')+' - '+key(a))}</p>`+SUB[e.s](a,c)},
+ sub(e,C){const a=byK(e.k);if(!a)return voltar();setTimeout(()=>C.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>ir({v:'animal',k:b.dataset.k})));const c=calc(a),TT={det:'Detalhes',pes:'Pesagens e GMD',gen:'Genealogia',rep:'Reprodutivo',san:'Vacinação',cri:a.sx==='M'?'Filhos':'Crias'};topo(TT[e.s]);C.innerHTML=`<p class="nm">${esc((a.no||'Sem nome')+' - '+key(a))}</p>`+SUB[e.s](a,c)},
  lotes(e,C){topo('Consulta por lote');const G={};A.filter(ativo).forEach(a=>{const l=a.lo||'Sem lote';(G[l]=G[l]||[]).push(a)});
    C.innerHTML=avisoOff()+(Object.entries(G).sort((x,y)=>x[0].localeCompare(y[0],'pt')).map(([l,L])=>{const gs=L.map(a=>calc(a).gmd).filter(v=>v!=null),m=gs.length?gs.reduce((s,v)=>s+v,0)/gs.length:null;return`<button class="item" data-l="${esc(l)}"><b>${esc(l)}<small>${L.length} animais · GMD médio ${g3(m)}</small></b><span class="ch">›</span></button>`}).join('')||'<p class="vazio">Nenhum lote.</p>');
    C.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>ir({v:'lote',l:b.dataset.l}))},
  lote(e,C){topo('Lote');const L=A.filter(a=>ativo(a)&&(a.lo||'Sem lote')===e.l).map(a=>({a,c:calc(a)})).sort((x,y)=>(y.c.gmd??-9)-(x.c.gmd??-9));
-   C.innerHTML=`<p class="nm">${esc(e.l)} · ${L.length} animais</p><div class="cardx"><table><thead><tr><th>Animal</th><th class="n">Peso</th><th class="n">GMD</th></tr></thead><tbody>${L.map(({a,c})=>`<tr data-k="${esc(key(a))}"><td><b>${esc(key(a))}</b><div style="font-size:11px;color:#8a8385">${esc(a.no)}</div></td><td class="n">${kg(c.u?.peso)}</td><td class="n ${c.gmd==null?'':c.gmd>=0?'up':'dn'}">${g3(c.gmd)}</td></tr>`).join('')}</tbody></table></div><p class="ex">Toque num animal para abrir a ficha. Ordenado pelo maior GMD.</p>`;
-   C.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>ir({v:'animal',k:b.dataset.k}))},
+   C.innerHTML=`<p class="nm">${esc(e.l)} · ${L.length} animais</p><div class="cardx"><table><thead><tr><th>Animal</th><th class="n">Peso</th><th class="n">GMD</th></tr></thead><tbody>${L.map(({a,c})=>`<tr data-k="${esc(key(a))}"><td><b>${esc(key(a))}</b><div style="font-size:11px;color:#8a8385">${esc(a.no)}</div></td><td class="n">${kg(c.u?.peso)}</td><td class="n ${c.gmd==null?'':c.gmd>=0?'up':'dn'}">${g3(c.gmd)}</td></tr>`).join('')}</tbody></table></div><p class="ex">Toque num animal para abrir a ficha. Ordenado pelo maior GMD.</p>${tem('exportar')?'<button class="bt" id="bxl">Exportar relatório do lote</button>':''}`;if($('#bxl'))$('#bxl').onclick=()=>exportarLote(e.l);
+   if(tem('consultas'))C.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>ir({v:'animal',k:b.dataset.k}))},
  repro(e,C){topo('Reprodução');const F=A.filter(a=>ativo(a)&&a.sx!=='M').map(a=>({a,r:repSt(a)})).filter(x=>x.r.st!=='sem');
    const grp={prenhe:['prenhe'],pariu:['pariu','perdida'],aguardando:['aguardando','pronta'],vazia:['vazia']},n=g=>F.filter(x=>grp[g].includes(x.r.st)).length,f=grp[e.f]?e.f:'prenhe';
+   const abas=`<div class="tabs">${[['prenhe','Prenhes'],['pariu','Paridas'],['aguardando','Aguardando'],['vazia','Vazias']].map(([s,t])=>`<button data-f="${s}" class="${f===s?'on':''}">${t} · ${n(s)}</button>`).join('')}</div>`;
+
    const L=F.filter(x=>grp[f].includes(x.r.st)).sort((x,y)=>f==='prenhe'?(x.r.prev<y.r.prev?-1:1):(x.r.r.data<y.r.r.data?1:-1));
-   C.innerHTML=avisoOff()+`<div class="tabs">${[['prenhe','Prenhes'],['pariu','Paridas'],['aguardando','Aguardando'],['vazia','Vazias']].map(([s,t])=>`<button data-f="${s}" class="${f===s?'on':''}">${t} · ${n(s)}</button>`).join('')}</div>`+
+   C.innerHTML=avisoOff()+abas+
     (L.map(({a,r})=>`<button class="item${tem('consultas')?'':' est'}" data-k="${esc(key(a))}"><b>${esc(key(a))} <span style="font-weight:500">${esc(a.no)}</span><small>${r.r.tipo==='MN'?'Monta':'Inseminação'} ${fd(r.r.data)}${r.r.touro?' · '+esc(r.r.touro):''}${r.prev?' · parto previsto '+fd(r.prev):''}${r.st==='pariu'||r.st==='perdida'?' · '+fd(r.r.parto.data):''}</small></b><span class="st ${r.st}">${esc(r.st==='pronta'?'Pronta':r.t)}</span></button>`).join('')||'<p class="vazio">Nenhuma fêmea nessa situação.</p>');
    C.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{cur.f=b.dataset.f;render()});if(tem('consultas'))C.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>ir({v:'animal',k:b.dataset.k}))},
+ semen(e,C){topo('Estoque de sêmen');const q=(e.q||'').toUpperCase(),fl=e.fl||'com',L=TOU.filter(t=>(fl==='todos'||(fl==='com'?t.saldo>0:fl==='baixo'?t.saldo>0&&t.saldo<=3:t.saldo<=0))&&(!q||[t.nome,t.pai,t.am,t.ca].some(v=>String(v||'').toUpperCase().includes(q))));
+   C.innerHTML=avisoOff()+`<div class="kpis"><div class="kp r"><small>Doses disponíveis</small><b>${TOU.reduce((s,t)=>s+Math.max(0,t.saldo),0)}</b></div><div class="kp"><small>Touros com estoque</small><b>${TOU.filter(t=>t.saldo>0).length}</b><small>de ${TOU.length} cadastrados</small></div></div>
+   <input class="busq" id="sq" placeholder="Buscar touro, pai, avô materno ou caneca" value="${esc(e.q||'')}"><div class="tabs">${[['com','Com estoque'],['baixo','Até 3 doses'],['zero','Sem doses'],['todos','Todos']].map(([k,t])=>`<button data-fl="${k}" class="${fl===k?'on':''}">${t}</button>`).join('')}</div>
+   <p class="cnt">${L.length} touro(s) · ${L.reduce((s,t)=>s+Math.max(0,t.saldo),0)} dose(s)</p>`+
+   (L.map(t=>`<div class="item est"><b>${esc(t.nome)}<small>${[t.pai&&'Pai '+t.pai,t.am&&'Avô mat. '+t.am].filter(Boolean).map(esc).join(' · ')||'—'}${t.ca?` · caneca ${esc(t.ca)}`:''}${t.cor?` · ${esc(t.cor.toLowerCase())}`:''}${t.pel?` · ${esc(t.pel.toLowerCase())}`:''}</small></b><span class="dose ${t.saldo<=0?'zero':t.saldo<=5?'pouco':'ok'}">${t.saldo<=0?'Sem doses':t.saldo+' dose'+(t.saldo>1?'s':'')}</span></div>`).join('')||'<p class="vazio">Nenhum touro encontrado.</p>')+
+   (tem('exportar')?'<div style="height:8px"></div><button class="bt" id="bxs">Exportar relatório do estoque</button>':'');
+   C.querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>{cur.fl=b.dataset.fl;render()});if($('#bxs'))$('#bxs').onclick=exportarSemen;
+   const sq=$('#sq');sq.oninput=()=>{cur.q=sq.value;const p=sq.selectionStart;render();const s2=$('#sq');s2.focus();s2.setSelectionRange(p,p)}},
  vac(e,C){topo('Vacinação');const P=A.filter(a=>ativo(a)&&a.sx==='F'&&a.na&&!temBruc(a)).map(a=>({a,lim:addM(a.na,8)})).filter(x=>x.lim>=hoje).sort((x,y)=>x.lim<y.lim?-1:1);
    const Dt={};A.forEach(a=>a.v.forEach(s=>{(Dt[s.data]=Dt[s.data]||{n:0,p:new Set()}).n++;s.produtos.forEach(p=>Dt[s.data].p.add(p))}));const todas=!!e.todas;
    C.innerHTML=avisoOff()+`<div class="cardx"><h3>Brucelose pendente · ${P.length} bezerra(s)</h3>${(todas?P:P.slice(0,10)).map(x=>{const r=dias(hoje,x.lim);return`<div class="item est" style="box-shadow:none;background:#f6f4f4"><b>${esc(key(x.a))}<small>${esc(x.a.no)} · completa 8 meses em ${fd(x.lim)}</small></b><span class="st ${r<=30?'atr':'ok'}">${r} dias</span></div>`}).join('')||'<p class="vazio">Nenhuma bezerra pendente.</p>'}${!todas&&P.length>10?`<button class="bt g" id="vt">Ver todas (${P.length})</button>`:''}</div>
    <div class="cardx"><h3>Aplicações registradas</h3>${Object.entries(Dt).sort((x,y)=>x[0]<y[0]?1:-1).map(([d,o])=>`<button class="item" data-d="${d}" style="box-shadow:none;background:#f6f4f4"><b>${fd(d)}<small>${o.n} animais · ${esc([...o.p].join(', '))}</small></b><span class="ch">›</span></button>`).join('')||'<p class="vazio">Nenhuma aplicação.</p>'}</div>`;
    if($('#vt'))$('#vt').onclick=()=>{cur.todas=1;render()};C.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>ir({v:'vacd',d:b.dataset.d}))},
- vacd(e,C){topo(fd(e.d));const L=A.filter(a=>a.v.some(s=>s.data===e.d)).sort((x,y)=>x.s.localeCompare(y.s)||(+x.n-+y.n));
+ vacd(e,C){topo(fd(e.d));const L=A.filter(a=>a.v.some(s=>s.data===e.d)).sort(porNum);
    C.innerHTML=`<p class="cnt">${L.length} animais tratados</p>`+L.map(a=>`<button class="item${tem('consultas')?'':' est'}" data-k="${esc(key(a))}"><b>${esc(key(a))}<small>${esc(a.v.filter(s=>s.data===e.d).flatMap(s=>s.produtos).join(', '))}</small></b>${tem('consultas')?'<span class="ch">›</span>':''}</button>`).join('');
    if(tem('consultas'))C.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>ir({v:'animal',k:b.dataset.k}))}
 };
+const crias=m=>{const i=m.sx==='M'?0:1,k=key(m),nm=(m.no||'').toUpperCase();return A.filter(c=>{if(c===m)return false;const t=String(c.g[i]||'').toUpperCase().replace(/\s+/g,' ').trim();return t&&(t===k||t.startsWith(k+' ')||(nm&&t===nm))}).sort((x,y)=>(x.na||'')<(y.na||'')?1:-1)};
 const vacs=a=>a.v.slice().sort((x,y)=>x.data<y.data?1:-1);
 const SUB={
  det:a=>{const r=repSt(a);return`<div class="cardx kv">${[['Série / número',key(a)],['Nome',a.no||'—'],['Sexo',sexo(a)],['Nascimento',fd(a.na)+(a.na?' ('+idade(a.na)+')':'')],['Lote',a.lo||'—'],['Situação',SIT[a.si]||a.si],
@@ -214,55 +237,157 @@ const SUB={
  pes:(a,c)=>`<div class="kpis"><div class="kp r"><small>GMD últimas 2</small><b>${g3(c.gmd)}</b></div><div class="kp"><small>GMD acumulado</small><b>${g3(c.tot)}</b></div></div><div class="cardx"><table><thead><tr><th>Data</th><th class="n">Peso</th><th class="n">Dias</th><th class="n">Ganho</th><th class="n">GMD</th></tr></thead><tbody>${linhas(c).reverse().map(x=>`<tr><td>${fd(x.p.data)}</td><td class="n">${kg(x.p.peso)}</td><td class="n">${x.d??'—'}</td><td class="n ${x.g==null?'':x.g>=0?'up':'dn'}">${x.g==null?'—':(x.g>0?'+':'')+kg(x.g)}</td><td class="n">${g3(x.gm)}</td></tr>`).join('')||'<tr><td colspan="5" class="vazio">Sem pesagens.</td></tr>'}</tbody></table></div>`,
  gen:a=>{const[pai,mae,aP,vP,aM,vM]=a.g;return`<div class="cardx gen"><div class="gn me"><small>${esc(key(a))}</small><b>${esc(a.no||'—')}</b></div><div class="gn pai"><small>Pai</small><b>${esc(pai||'—')}</b></div><div class="gn mae"><small>Mãe</small><b>${esc(mae||'—')}</b></div><div class="gh">Avós paternos</div><div class="gn"><small>Avô paterno</small><b>${esc(aP||'—')}</b></div><div class="gn"><small>Avó paterna</small><b>${esc(vP||'—')}</b></div><div class="gh">Avós maternos</div><div class="gn"><small>Avô materno</small><b>${esc(aM||'—')}</b></div><div class="gn"><small>Avó materna</small><b>${esc(vM||'—')}</b></div></div>`},
  rep:a=>{const r=repSt(a);return`<div class="cardx" style="text-align:center"><span class="st ${r.st}" style="font-size:15px;padding:6px 14px">${esc(r.t)}</span>${r.prev?`<p style="margin:10px 0 0">Parto previsto: <b>${fd(r.prev)}</b></p>`:''}</div><div class="cardx"><table><thead><tr><th>Cobertura</th><th>Touro</th><th>Resultado</th></tr></thead><tbody>${a.r.slice().reverse().map(x=>`<tr><td>${fd(x.data)}<div style="font-size:11px;color:#8a8385">${x.tipo==='MN'?'Monta':'IA'}</div></td><td>${esc(x.touro||'—')}</td><td>${resRep(x)}</td></tr>`).join('')||'<tr><td colspan="3" class="vazio">Nenhuma cobertura.</td></tr>'}</tbody></table></div>`},
+ cri:a=>{const L=crias(a),oc=a.sx==='M'?1:0;return`<p class="cnt">${L.length} ${a.sx==='M'?'filho(s)':'cria(s)'} · ${L.filter(x=>x.sx==='F').length} F / ${L.filter(x=>x.sx==='M').length} M</p>`+(L.map(x=>{const c=calc(x);return`<button class="item" data-k="${esc(key(x))}"><b>${esc(key(x))} <span style="font-weight:500">${esc(x.no)}</span><small>${sexo(x)} · nasc. ${fd(x.na)}${x.g[oc]?` · ${oc?'mãe':'pai'} ${esc(x.g[oc])}`:''}${c.u?' · '+kg(c.u.peso):''}${ativo(x)?'':' · '+SIT[x.si]}</small></b><span class="ch">›</span></button>`}).join('')||'<p class="vazio">Nenhum animal do rebanho com este animal como '+(a.sx==='M'?'pai':'mãe')+'.</p>')},
  san:a=>`<div class="cardx">${a.b?'<p class="ex" style="margin-top:0">Brucelose: vacinada antes do sistema.</p>':''}<table><thead><tr><th>Data</th><th>Produtos</th></tr></thead><tbody>${vacs(a).map(s=>`<tr><td style="white-space:nowrap">${fd(s.data)}</td><td>${esc(s.produtos.join(', '))}${s.obs?`<div style="font-size:11px;color:#8a8385">${esc(s.obs)}</div>`:''}</td></tr>`).join('')||'<tr><td colspan="2" class="vazio">Sem aplicações.</td></tr>'}</tbody></table></div>`
 };
 
 /* ---------- exportação: ficha em imagem (PNG) ou PDF de uma página ---------- */
 const logoImg=new Image();logoImg.src='logo.jpg';
-function ficha(a,img){const c=calc(a),r=repSt(a),W=1080,pad=56,L=linhas(c).slice(-10).reverse(),Vc=vacs(a).slice(0,14),cv=document.createElement('canvas');cv.width=W;cv.height=1600+L.length*44+Vc.length*46;const x=cv.getContext('2d');
+/* ---------- exportação da ficha (com filtro do que entra) ---------- */
+const OPC0={pes:'todas',kpi:1,dados:1,gen:1,vac:1,rep:1,cri:1,foto:1};
+let OPC={...OPC0,...ls.get('dva-opc',{})};
+function ficha(a,img,o){o=o||OPC;const c=calc(a),r=repSt(a),W=1080,pad=56,LL=linhas(c).reverse(),L=o.pes==='2'?LL.slice(0,2):o.pes==='3'?LL.slice(0,3):o.pes==='0'?[]:LL.slice(0,30),
+  Vc=o.vac?vacs(a).slice(0,20):[],Rp=o.rep&&a.sx!=='M'?a.r.slice().reverse().slice(0,10):[],Cr=o.cri&&a.sx?crias(a).slice(0,25):[],cv=document.createElement('canvas');cv.width=W;cv.height=1700+L.length*44+Vc.length*46+Rp.length*46+Cr.length*46;const x=cv.getContext('2d');
+  if(!o.foto)img=null;
   const fit=(s,w)=>{s=String(s);if(x.measureText(s).width<=w)return s;while(s.length>1&&x.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'};
   const t=(s,X,Y,f,col,al,mw)=>{x.font=f;x.fillStyle=col||'#2a2627';x.textAlign=al||'left';x.fillText(mw?fit(s,mw):String(s),X,Y)},rr=(X,Y,w,h,rad,col)=>{x.fillStyle=col;x.beginPath();x.roundRect(X,Y,w,h,rad);x.fill()};
+  const tab=(tit,cols,rows,vazio,nota)=>{y+=46;t(tit,pad,y,'700 30px Poppins');if(nota)t(nota,W-pad,y,'400 20px Inter','#8a8385','right');y+=20;rr(pad,y,W-2*pad,50,10,'#332f30');cols.forEach(([h,X,al])=>t(h,X,y+34,'600 22px Inter','#fff',al));y+=50;
+    if(!rows.length){t(vazio,pad+18,y+32,'400 22px Inter','#8a8385');y+=46}
+    rows.forEach((cel,i)=>{if(i%2)rr(pad,y,W-2*pad,46,0,'#faf8f8');cel.forEach(([v,X,al,cor,mw,b])=>t(v,X,y+31,(b?'600':'400')+' 22px Inter',cor||'#2a2627',al,mw));y+=46})};
   /* cabeçalho: foto do animal ao lado do nome (com o logo pequeno no canto); sem foto, o logo grande */
   x.fillStyle='#fff';x.fillRect(0,0,W,cv.height);const HH=300,FW=340,FH=250,FX=pad,FY=25;x.fillStyle='#332f30';x.fillRect(0,0,W,HH);let tx;
-  if(img&&img.naturalWidth){x.save();x.beginPath();x.roundRect(FX,FY,FW,FH,22);x.clip();const r=Math.max(FW/img.naturalWidth,FH/img.naturalHeight),sw=FW/r,sh=FH/r;x.drawImage(img,(img.naturalWidth-sw)/2,(img.naturalHeight-sh)/2,sw,sh,FX,FY,FW,FH);x.restore();
+  if(img&&img.naturalWidth){x.save();x.beginPath();x.roundRect(FX,FY,FW,FH,22);x.clip();const q=Math.max(FW/img.naturalWidth,FH/img.naturalHeight),sw=FW/q,sh=FH/q;x.drawImage(img,(img.naturalWidth-sw)/2,(img.naturalHeight-sh)/2,sw,sh,FX,FY,FW,FH);x.restore();
     x.strokeStyle='#ffffff40';x.lineWidth=3;x.beginPath();x.roundRect(FX,FY,FW,FH,22);x.stroke();tx=FX+FW+40;rr(W-pad-96,FY,96,96,16,'#fff');try{x.drawImage(logoImg,W-pad-90,FY+4,84,88)}catch(e){}}
   else{rr(FX,FY+15,210,220,24,'#fff');try{x.drawImage(logoImg,FX+12,FY+25,186,200)}catch(e){}tx=FX+250}
   t(key(a),tx,FY+150,'800 64px Poppins','#fff','left',W-tx-pad-(img?110:0));t(a.no||'Sem nome',tx,FY+198,'600 32px Inter','#e9e4e4','left',W-tx-pad);t('Nelore Pintado DVA · Camapuã-MS · '+fd(hoje),tx,FY+240,'400 22px Inter','#bdb5b6','left',W-tx-pad);
-  let y=HH;x.fillStyle='#e8323a';x.fillRect(0,y,W,8);y+=50;const kp=[['GMD (últ. 2)',g3(c.gmd)],['Peso atual',kg(c.u?.peso)],['GMD acumulado',g3(c.tot)],['Situação',SIT[a.si]||a.si]],bw=(W-2*pad-36)/4;
-  kp.forEach(([k,v],i)=>{const X=pad+i*(bw+12);rr(X,y,bw,120,18,i?'#f4f2f2':'#e8323a');t(k,X+20,y+42,'500 22px Inter',i?'#6d6668':'#ffe1e2');t(v,X+20,y+92,'700 36px Poppins',i?'#2a2627':'#fff','left',bw-30)});
-  y+=170;const inf=[['Sexo',sexo(a)],['Nascimento',fd(a.na)+(a.na?' ('+idade(a.na)+')':'')],['Lote',a.lo||'—'],...(a.sx!=='M'?[['Reprodutivo',r.t+(r.prev?' · parto '+fd(r.prev):'')]]:[]),...(a.sd?[['Saída',fd(a.sd[0])+(a.sd[1]?' · '+a.sd[1]:'')]]:[])];
-  inf.forEach(([k,v],i)=>{t(k,pad,y+i*46,'400 26px Inter','#6d6668');t(v,pad+230,y+i*46,'600 26px Inter','#2a2627','left',W-2*pad-230)});y+=inf.length*46+30;
-  const[pai,mae,aP,vP,aM,vM]=a.g;t('Genealogia',pad,y,'700 30px Poppins');y+=24;const gw=(W-2*pad-16)/2,box=(X,Y,w,lab,v,dk)=>{rr(X,Y,w,78,14,dk?'#332f30':'#f4f2f2');t(lab,X+18,Y+30,'500 20px Inter',dk?'#cfc8c9':'#8a8385');t(v||'—',X+18,Y+62,'600 24px Inter',dk?'#fff':'#2a2627','left',w-30)};
-  box(pad,y,gw,'Pai',pai,1);box(pad+gw+16,y,gw,'Mãe',mae,1);y+=92;box(pad,y,(gw-8)/2,'Avô paterno',aP);box(pad+(gw+8)/2,y,(gw-8)/2,'Avó paterna',vP);box(pad+gw+16,y,(gw-8)/2,'Avô materno',aM);box(pad+gw+16+(gw+8)/2,y,(gw-8)/2,'Avó materna',vM);y+=130;
-  t('Pesagens',pad,y,'700 30px Poppins');y+=20;rr(pad,y,W-2*pad,50,10,'#332f30');[['Data',pad+18,'left'],['Peso',pad+400,'right'],['Dias',pad+560,'right'],['Ganho',pad+760,'right'],['GMD',W-pad-18,'right']].forEach(([h,X,al])=>t(h,X,y+34,'600 22px Inter','#fff',al));y+=50;
-  if(!L.length){t('Sem pesagens.',pad+18,y+32,'400 22px Inter','#8a8385');y+=44}
-  L.forEach((z,i)=>{if(i%2)rr(pad,y,W-2*pad,44,0,'#faf8f8');t(fd(z.p.data),pad+18,y+30,'400 22px Inter');t(kg(z.p.peso),pad+400,y+30,'400 22px Inter','#2a2627','right');t(z.d==null?'—':String(z.d),pad+560,y+30,'400 22px Inter','#2a2627','right');t(z.g==null?'—':(z.g>0?'+':'')+kg(z.g),pad+760,y+30,'600 22px Inter',z.g==null?'#2a2627':z.g>=0?'#1d7a45':'#c61f27','right');t(g3(z.gm),W-pad-18,y+30,'400 22px Inter','#2a2627','right');y+=44});
-  y+=46;t('Vacinação',pad,y,'700 30px Poppins');if(a.b)t('Brucelose aplicada antes do sistema',W-pad,y,'400 20px Inter','#8a8385','right');y+=20;rr(pad,y,W-2*pad,50,10,'#332f30');t('Data',pad+18,y+34,'600 22px Inter','#fff');t('Produtos',pad+190,y+34,'600 22px Inter','#fff');y+=50;
-  if(!Vc.length){t('Sem aplicações.',pad+18,y+32,'400 22px Inter','#8a8385');y+=46}
-  Vc.forEach((s,i)=>{if(i%2)rr(pad,y,W-2*pad,46,0,'#faf8f8');t(fd(s.data),pad+18,y+31,'400 22px Inter');t(s.produtos.join(', ')+(s.obs?' · '+s.obs:''),pad+190,y+31,'400 22px Inter','#2a2627','left',W-2*pad-210);y+=46});
-  if(a.v.length>Vc.length){t(`+ ${a.v.length-Vc.length} aplicação(ões) mais antiga(s) no app`,pad+18,y+32,'400 20px Inter','#8a8385');y+=44}
-  y+=50;x.fillStyle='#e8323a';x.fillRect(0,y,W,6);t('Gerado pelo app Nelore Pintado DVA',W/2,y+50,'500 22px Inter','#8a8385','center');
-  const out=document.createElement('canvas');out.width=W;out.height=y+80;const o=out.getContext('2d');o.fillStyle='#fff';o.fillRect(0,0,W,out.height);o.drawImage(cv,0,0);return out}
-/* PDF de uma página com a imagem da ficha (sem bibliotecas externas) */
-function pdfDe(jpgUrl,w,h){const bin=atob(jpgUrl.split(',')[1]),PW=595.28,PH=+(PW*h/w).toFixed(2),parts=[],off=[];let len=0;const add=s=>{parts.push(s);len+=s.length};
-  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');const obj=(n,s)=>{off[n]=len;add(n+' 0 obj\n'+s+'\nendobj\n')};
-  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-  obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
-  obj(4,`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bin.length} >>\nstream\n${bin}\nendstream`);
-  const cs=`q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;obj(5,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
-  const xr=len;add('xref\n0 6\n0000000000 65535 f \n'+[1,2,3,4,5].map(n=>String(off[n]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  let y=HH;x.fillStyle='#e8323a';x.fillRect(0,y,W,8);y+=50;
+  if(o.kpi){const kp=[['GMD (últ. 2)',g3(c.gmd)],['Peso atual',kg(c.u?.peso)],['GMD acumulado',g3(c.tot)],['Situação',SIT[a.si]||a.si]],bw=(W-2*pad-36)/4;
+    kp.forEach(([k,v],i)=>{const X=pad+i*(bw+12);rr(X,y,bw,120,18,i?'#f4f2f2':'#e8323a');t(k,X+20,y+42,'500 22px Inter',i?'#6d6668':'#ffe1e2');t(v,X+20,y+92,'700 36px Poppins',i?'#2a2627':'#fff','left',bw-30)});y+=170}
+  if(o.dados){const inf=[['Sexo',sexo(a)],['Nascimento',fd(a.na)+(a.na?' ('+idade(a.na)+')':'')],['Lote',a.lo||'—'],...(a.sx!=='M'?[['Reprodutivo',r.t+(r.prev?' · parto '+fd(r.prev):'')]]:[]),...(a.sd?[['Saída',fd(a.sd[0])+(a.sd[1]?' · '+a.sd[1]:'')]]:[]),...(o.kpi?[]:[['Situação',SIT[a.si]||a.si]])];
+    inf.forEach(([k,v],i)=>{t(k,pad,y+i*46,'400 26px Inter','#6d6668');t(v,pad+230,y+i*46,'600 26px Inter','#2a2627','left',W-2*pad-230)});y+=inf.length*46-10}
+  if(o.gen){y+=40;const[pai,mae,aP,vP,aM,vM]=a.g;t('Genealogia',pad,y,'700 30px Poppins');y+=24;const gw=(W-2*pad-16)/2,box=(X,Y,w,lab,v,dk)=>{rr(X,Y,w,78,14,dk?'#332f30':'#f4f2f2');t(lab,X+18,Y+30,'500 20px Inter',dk?'#cfc8c9':'#8a8385');t(v||'—',X+18,Y+62,'600 24px Inter',dk?'#fff':'#2a2627','left',w-30)};
+    box(pad,y,gw,'Pai',pai,1);box(pad+gw+16,y,gw,'Mãe',mae,1);y+=92;box(pad,y,(gw-8)/2,'Avô paterno',aP);box(pad+(gw+8)/2,y,(gw-8)/2,'Avó paterna',vP);box(pad+gw+16,y,(gw-8)/2,'Avô materno',aM);box(pad+gw+16+(gw+8)/2,y,(gw-8)/2,'Avó materna',vM);y+=60}
+  if(o.pes!=='0')tab(o.pes==='todas'?'Pesagens':`Pesagens (últimas ${o.pes})`,[['Data',pad+18,'left'],['Peso',pad+400,'right'],['Dias',pad+560,'right'],['Ganho',pad+760,'right'],['GMD',W-pad-18,'right']],
+    L.map(z=>[[fd(z.p.data),pad+18],[kg(z.p.peso),pad+400,'right'],[z.d==null?'—':String(z.d),pad+560,'right'],[z.g==null?'—':(z.g>0?'+':'')+kg(z.g),pad+760,'right',z.g==null?'':z.g>=0?'#1d7a45':'#c61f27',0,1],[g3(z.gm),W-pad-18,'right']]),'Sem pesagens.',o.pes==='todas'&&LL.length>30?`mais recentes (30 de ${LL.length})`:'');
+  if(o.vac)tab('Vacinação',[['Data',pad+18,'left'],['Produtos',pad+190,'left']],Vc.map(s=>[[fd(s.data),pad+18],[s.produtos.join(', ')+(s.obs?' · '+s.obs:''),pad+190,'left','',W-2*pad-210]]),'Sem aplicações.',a.b?'Brucelose aplicada antes do sistema':a.v.length>Vc.length?`mais recentes (${Vc.length} de ${a.v.length})`:'');
+  if(o.rep&&a.sx!=='M')tab('Reprodução',[['Cobertura',pad+18,'left'],['Touro',pad+280,'left'],['Resultado',W-pad-18,'right']],Rp.map(z=>[[fd(z.data)+' · '+(z.tipo==='MN'?'Monta':'IA'),pad+18],[z.touro||'—',pad+280,'left','',380],[resRep(z),W-pad-18,'right','',0,1]]),'Nenhuma cobertura registrada.');
+  if(o.cri&&a.sx){const oc=a.sx==='M'?1:0;tab(a.sx==='M'?'Filhos':'Crias',[['Animal',pad+18,'left'],['Nome',pad+200,'left'],['Sexo',pad+520,'left'],['Nasc.',pad+600,'left'],['Peso',W-pad-170,'right'],['GMD',W-pad-18,'right']],
+    Cr.map(z=>{const cz=calc(z);return[[key(z),pad+18,'left','',170,1],[z.no||'—',pad+200,'left','',300],[z.sx||'—',pad+520],[fd(z.na),pad+600],[kg(cz.u?.peso),W-pad-170,'right'],[g3(cz.gmd),W-pad-18,'right']]}),'Nenhuma cria registrada.',crias(a).length>Cr.length?`${Cr.length} de ${crias(a).length}`:'')}
+  y+=60;x.fillStyle='#e8323a';x.fillRect(0,y,W,6);t('Gerado pelo app Nelore Pintado DVA',W/2,y+50,'500 22px Inter','#8a8385','center');
+  const out=document.createElement('canvas');out.width=W;out.height=y+80;const g=out.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,out.height);g.drawImage(cv,0,0);return out}
+/* PDF com uma ou mais páginas, cada uma uma imagem JPEG (sem bibliotecas externas) */
+function pdfPaginas(pgs){const parts=[],off=[];let len=0;const add=s=>{parts.push(s);len+=s.length};add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');const obj=(n,s)=>{off[n]=len;add(n+' 0 obj\n'+s+'\nendobj\n')};
+  const N=pgs.length,kids=pgs.map((_,i)=>`${3+i*3} 0 R`).join(' ');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Kids [${kids}] /Count ${N} >>`);
+  pgs.forEach(({jpg,w,h,PW},i)=>{const b=atob(jpg.split(',')[1]),pw=PW||595.28,ph=+(pw*h/w).toFixed(2),n=3+i*3;
+    obj(n,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${n+1} 0 R >> >> /Contents ${n+2} 0 R >>`);
+    obj(n+1,`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${b.length} >>\nstream\n${b}\nendstream`);
+    const cs=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;obj(n+2,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`)});
+  const T=2+N*3,xr=len;add(`xref\n0 ${T+1}\n0000000000 65535 f \n`+Array.from({length:T},(_,i)=>String(off[i+1]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${T+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
   const s=parts.join(''),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return new Blob([u],{type:'application/pdf'})}
+const pdfDe=(jpg,w,h)=>pdfPaginas([{jpg,w,h}]);
 const blobDe=url=>{const b=atob(url.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:url.slice(5,url.indexOf(';'))})};
 async function compartilhar(blob,nome,msgEl){const f=new File([blob],nome,{type:blob.type});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:nome});return}catch(e){if(e&&e.name==='AbortError')return}}
   const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=nome;l.target='_blank';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
   if(msgEl)msgEl.textContent='Arquivo gerado. Se não abriu a tela de compartilhar, ele foi salvo nos downloads.'}
-function exportar(a){const S=$('#sheet'),nome=`ficha-${a.s}-${a.n}`;S.innerHTML=`<h3>Exportar ficha · ${esc(key(a))}</h3><div id="xo"><p class="vazio">Gerando a ficha…</p></div><div class="grade" style="margin:12px 0"><button class="bt" id="xp" disabled>Imagem (PNG)</button><button class="bt g" id="xf" disabled>PDF</button></div><p class="ex" id="xm">Toque no formato para abrir a tela de compartilhar (WhatsApp, Fotos, e-mail, Arquivos).</p><button class="bt g" id="xc">Fechar</button>`;$('#ov').classList.add('on');
-  $('#xc').onclick=fechaOv;let png=null,pdf=null;
-  const carregaImg=src=>new Promise(ok=>{if(!src)return ok(null);const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=src});
-  Promise.all([document.fonts?document.fonts.ready:null,FOT[fid(a)]?foto(a).then(carregaImg):null]).then(([,img])=>{const cv=ficha(a,img),u=cv.toDataURL('image/png');png=blobDe(u);pdf=pdfDe(cv.toDataURL('image/jpeg',.9),cv.width,cv.height);
-    $('#xo').innerHTML=`<img src="${u}" alt="Ficha de ${esc(key(a))}">`;$('#xp').disabled=false;$('#xf').disabled=false});
+const carregaImg=src=>new Promise(ok=>{if(!src)return ok(null);const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=src});
+const seg=(id,ops,v)=>`<div class="seg2" data-seg="${id}">${ops.map(([k,t])=>`<button type="button" data-v="${k}" class="${String(v)===k?'on':''}">${t}</button>`).join('')}</div>`;
+function exportar(a){const S=$('#sheet'),nome=`ficha-${a.s}-${a.n}`,comF=!!FOT[fid(a)],F=a.sx!=='M';
+  S.innerHTML=`<h3>Exportar ficha · ${esc(key(a))}</h3>
+  <div class="opc"><h4>Pesagens</h4>${seg('pes',[['todas','Todas'],['3','Últimas 3'],['2','Últimas 2'],['0','Não mostrar']],OPC.pes)}</div>
+  <div class="opc"><h4>O que aparece</h4>${[['kpi','Quadros de GMD e peso'],['dados','Dados do animal'],['gen','Genealogia'],['vac','Vacinação'],...(F?[['rep','Reprodução']]:[]),...(a.sx?[['cri',a.sx==='M'?'Filhos':'Crias']]:[]),...(comF?[['foto','Foto do animal']]:[])].map(([k,t])=>`<label class="ckl"><input type="checkbox" data-o="${k}" ${OPC[k]?'checked':''}> ${t}</label>`).join('')}
+    <div class="seg2" style="margin-top:6px"><button type="button" id="xtudo">Tudo</button><button type="button" id="xpes">Só pesagens</button><button type="button" id="xvac">Só vacinação</button>${F?'<button type="button" id="xrep">Só reprodução</button>':''}</div></div>
+  <div id="xo"><p class="vazio">Gerando a ficha…</p></div><div class="grade" style="margin:12px 0"><button class="bt" id="xp" disabled>Imagem (PNG)</button><button class="bt g" id="xf" disabled>PDF</button></div><p class="ex" id="xm">Toque no formato para abrir a tela de compartilhar (WhatsApp, Fotos, e-mail, Arquivos).</p><button class="bt g" id="xc">Fechar</button>`;$('#ov').classList.add('on');
+  $('#xc').onclick=fechaOv;let png=null,pdf=null,img=null,tm=0;
+  const gera=()=>{png=pdf=null;$('#xp').disabled=$('#xf').disabled=true;clearTimeout(tm);tm=setTimeout(()=>{const cv=ficha(a,img,OPC),u=cv.toDataURL('image/png');png=blobDe(u);pdf=pdfDe(cv.toDataURL('image/jpeg',.9),cv.width,cv.height);
+    $('#xo').innerHTML=`<img src="${u}" alt="Ficha de ${esc(key(a))}">`;$('#xp').disabled=$('#xf').disabled=false},120)};
+  const muda=()=>{ls.set('dva-opc',OPC);S.querySelectorAll('[data-o]').forEach(c=>c.checked=!!OPC[c.dataset.o]);S.querySelectorAll('[data-seg="pes"] button').forEach(b=>b.classList.toggle('on',b.dataset.v===OPC.pes));gera()};
+  S.querySelectorAll('[data-seg="pes"] button').forEach(b=>b.onclick=()=>{OPC.pes=b.dataset.v;muda()});
+  S.querySelectorAll('[data-o]').forEach(c=>c.onchange=()=>{OPC[c.dataset.o]=c.checked?1:0;muda()});
+  const so=o=>{Object.assign(OPC,{kpi:0,dados:0,gen:0,vac:0,rep:0,cri:0,pes:'0'},o);muda()};
+  $('#xtudo').onclick=()=>{Object.assign(OPC,OPC0);muda()};$('#xpes').onclick=()=>so({kpi:1,pes:'todas'});$('#xvac').onclick=()=>so({vac:1});if($('#xrep'))$('#xrep').onclick=()=>so({rep:1,dados:1,cri:1});
+  Promise.all([document.fonts?document.fonts.ready:null,comF?foto(a).then(carregaImg):null]).then(([,im])=>{img=im;gera()});
   $('#xp').onclick=()=>png&&compartilhar(png,nome+'.png',$('#xm'));$('#xf').onclick=()=>pdf&&compartilhar(pdf,nome+'.pdf',$('#xm'))}
+
+/* ---------- relatório do lote (como o relatório de pesagem do sistema) ---------- */
+let OPL={col:'2',ord:'num',...ls.get('dva-opl',{})};
+function relLote(nome,o){const At=A.filter(a=>ativo(a)&&(a.lo||'Sem lote')===nome);
+  const datas=[...new Set(At.flatMap(a=>a.p.map(p=>p.data)))].sort(),N=o.col==='todas'?6:+o.col,Ds=datas.slice(-N);
+  const R=At.map(a=>{const c=calc(a),pe=Ds.map(d=>{const p=a.p.find(z=>z.data===d);return p?p.peso:null}),ix=pe.map((v,i)=>v!=null?i:-1).filter(i=>i>=0),
+    gu=ix.length>1?(pe[ix.at(-1)]-pe[ix.at(-2)])/dias(Ds[ix.at(-2)],Ds[ix.at(-1)]):null,gp=ix.length>1?(pe[ix.at(-1)]-pe[ix[0]])/dias(Ds[ix[0]],Ds[ix.at(-1)]):null;return{a,c,pe,gu:isFinite(gu)?gu:null,gp:isFinite(gp)?gp:null}});
+  R.sort(o.ord==='gmd'?(x,y)=>(y.gu??-9)-(x.gu??-9):o.ord==='peso'?(x,y)=>(y.c.u?.peso??0)-(x.c.u?.peso??0):(x,y)=>porNum(x.a,y.a));
+  const W=1240,H=1754,pad=60,rh=50,cab=330,rodape=110,porPag=Math.floor((H-cab-rodape-rh*2)/rh),pags=Math.max(1,Math.ceil(R.length/porPag)),out=[];
+  const med=f=>{const v=R.map(f).filter(z=>z!=null&&isFinite(z));return v.length?v.reduce((s,z)=>s+z,0)/v.length:null};
+  const nW=N>3?190:N>2?250:300,sW=64,fixo=pad+150+nW+sW,resto=W-pad-fixo,gW=N>2?125:150,dW=Ds.length?(resto-gW*(N>2?2:1))/Ds.length:0;
+  for(let pg=0;pg<pags;pg++){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+    const t=(s,X,Y,f,col,al,mw)=>{x.font=f;x.fillStyle=col||'#2a2627';x.textAlign=al||'left';let z=String(s);if(mw){while(z.length>1&&x.measureText(z).width>mw)z=z.slice(0,-2)+'…'}x.fillText(z,X,Y)},rr=(X,Y,w,h,r,c)=>{x.fillStyle=c;x.beginPath();x.roundRect(X,Y,w,h,r);x.fill()};
+    x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#332f30';x.fillRect(0,0,W,180);rr(pad,30,118,122,16,'#fff');try{x.drawImage(logoImg,pad+8,36,102,108)}catch(e){}
+    t('Relatório de pesagem',pad+150,80,'800 46px Poppins','#fff');t(nome,pad+150,124,'600 30px Inter','#e9e4e4','left',W-pad*2-150);t('Nelore Pintado DVA · Camapuã-MS · '+fd(hoje),pad+150,158,'400 22px Inter','#bdb5b6');
+    x.fillStyle='#e8323a';x.fillRect(0,180,W,6);
+    const kp=[['Animais',String(R.length)],['Peso médio atual',kg(med(r=>r.c.u?.peso))],['GMD médio (últ. 2)',g3(med(r=>r.gu))],...(N>2?[['GMD médio período',g3(med(r=>r.gp))]]:[['Pesagens',Ds.map(fd).join(' · ')||'—']])],bw=(W-2*pad-36)/4;
+    kp.forEach(([k,v],i)=>{const X=pad+i*(bw+12);rr(X,206,bw,96,14,i===2?'#e8323a':'#f4f2f2');t(k,X+16,240,'500 19px Inter',i===2?'#ffe1e2':'#6d6668');t(v,X+16,284,'700 28px Poppins',i===2?'#fff':'#2a2627','left',bw-24)});
+    let y=cab;rr(pad,y,W-2*pad,rh+6,10,'#332f30');const hx=[['Animal',pad+14,'left'],['Nome',pad+164,'left'],['Sexo',pad+164+nW,'left'],...Ds.map((d,i)=>[fd(d).slice(0,5),fixo+dW*(i+1)-12,'right']),['GMD',fixo+dW*Ds.length+gW-12,'right'],...(N>2?[['GMD per.',W-pad-12,'right']]:[])];
+    hx.forEach(([h,X,al])=>t(h,X,y+36,'600 20px Inter','#fff',al));if(Ds.length)t('pesos em kg nas datas ('+Ds[0].slice(0,4)+(Ds.at(-1).slice(0,4)!==Ds[0].slice(0,4)?'–'+Ds.at(-1).slice(0,4):'')+')',fixo+12,y-10,'400 17px Inter','#8a8385');y+=rh+6;
+    R.slice(pg*porPag,(pg+1)*porPag).forEach((r,i)=>{if(i%2)rr(pad,y,W-2*pad,rh,0,'#faf8f8');t(key(r.a),pad+14,y+33,'700 21px Inter');t(r.a.no||'—',pad+164,y+33,'400 20px Inter','#2a2627','left',nW-16);t(r.a.sx||'—',pad+164+nW,y+33,'400 20px Inter');
+      r.pe.forEach((v,j)=>t(v==null?'—':(+v).toLocaleString('pt-BR',{maximumFractionDigits:1}),fixo+dW*(j+1)-12,y+33,(j===r.pe.length-1?'600':'400')+' 20px Inter','#2a2627','right'));
+      t(g3(r.gu),fixo+dW*Ds.length+gW-12,y+33,'700 21px Inter',r.gu==null?'#8a8385':r.gu>=0?'#1d7a45':'#c61f27','right');if(N>2)t(g3(r.gp),W-pad-12,y+33,'400 20px Inter',r.gp==null?'#8a8385':'#2a2627','right');y+=rh});
+    if(pg===pags-1){rr(pad,y+4,W-2*pad,rh,10,'#f4f2f2');t('Média',pad+14,y+37,'700 21px Inter');Ds.forEach((d,j)=>{const v=med(r=>r.pe[j]);t(v==null?'—':v.toLocaleString('pt-BR',{maximumFractionDigits:0}),fixo+dW*(j+1)-12,y+37,'600 19px Inter','#2a2627','right')});t(g3(med(r=>r.gu)),fixo+dW*Ds.length+gW-12,y+37,'700 21px Inter','#2a2627','right');if(N>2)t(g3(med(r=>r.gp)),W-pad-12,y+37,'600 20px Inter','#2a2627','right')}
+    x.fillStyle='#e8323a';x.fillRect(pad,H-80,W-2*pad,3);t('Pesos em kg · GMD em kg/dia'+(N>2?' · GMD per. = da primeira à última pesagem da tabela':''),pad,H-44,'400 18px Inter','#8a8385');t(`Página ${pg+1} de ${pags}`,W-pad,H-44,'500 18px Inter','#8a8385','right');
+    out.push(cv)}
+  return{pags:out,n:R.length}}
+function exportarLote(nome){const S=$('#sheet'),arq='relatorio-'+nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  S.innerHTML=`<h3>Relatório do lote · ${esc(nome)}</h3>
+  <div class="opc"><h4>Pesagens na tabela</h4>${seg('col',[['2','Últimas 2 + GMD'],['3','Últimas 3 + GMD'],['todas','Todas (até 6)']],OPL.col)}</div>
+  <div class="opc"><h4>Ordenar por</h4>${seg('ord',[['num','Número'],['gmd','Maior GMD'],['peso','Maior peso']],OPL.ord)}</div>
+  <div id="xo"><p class="vazio">Gerando…</p></div><div class="grade" style="margin:12px 0"><button class="bt" id="xf" disabled>PDF</button><button class="bt g" id="xp" disabled>Imagem (PNG)</button></div><p class="ex" id="xm"></p><button class="bt g" id="xc">Fechar</button>`;$('#ov').classList.add('on');$('#xc').onclick=fechaOv;
+  let pdf=null,png=null;const gera=()=>{const r=relLote(nome,OPL),P=r.pags;pdf=pdfPaginas(P.map(c=>({jpg:c.toDataURL('image/jpeg',.88),w:c.width,h:c.height,PW:595.28})));
+    const st=document.createElement('canvas');st.width=P[0].width;st.height=P.reduce((s,c)=>s+c.height,0);const g=st.getContext('2d');let yy=0;P.forEach(c=>{g.drawImage(c,0,yy);yy+=c.height});png=blobDe(st.toDataURL('image/png'));
+    $('#xo').innerHTML=P.map((c,i)=>`<img src="${c.toDataURL('image/jpeg',.8)}" alt="Página ${i+1}" style="margin-bottom:8px">`).join('');$('#xm').textContent=`${r.n} animais · ${P.length} página(s) A4. O PDF sai em páginas; a imagem junta tudo numa só.`;$('#xp').disabled=$('#xf').disabled=false};
+  S.querySelectorAll('[data-seg]').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{OPL[sg.dataset.seg]=b.dataset.v;ls.set('dva-opl',OPL);sg.querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b));gera()}));
+  (document.fonts?document.fonts.ready:Promise.resolve()).then(gera);
+  $('#xf').onclick=()=>pdf&&compartilhar(pdf,arq+'.pdf',$('#xm'));$('#xp').onclick=()=>png&&compartilhar(png,arq+'.png',$('#xm'))}
+
+/* ---------- relatório do estoque de sêmen ---------- */
+let OPS={fl:'com',ord:'caneca',...ls.get('dva-ops',{})};
+function relSemen(o){const L=TOU.filter(t=>o.fl==='todos'||(o.fl==='com'?t.saldo>0:o.fl==='baixo'?t.saldo>0&&t.saldo<=3:t.saldo<=0)).sort(o.ord==='nome'?(a,b)=>a.nome.localeCompare(b.nome,'pt'):o.ord==='estoque'?(a,b)=>b.saldo-a.saldo||a.nome.localeCompare(b.nome,'pt'):(a,b)=>String(a.ca).localeCompare(String(b.ca),'pt',{numeric:true})||a.nome.localeCompare(b.nome,'pt'));
+  const W=1240,H=1754,pad=60,rh=50,cab=330,porPag=Math.floor((H-cab-110-rh*2)/rh),pags=Math.max(1,Math.ceil(L.length/porPag)),out=[],tot=L.reduce((s,t)=>s+Math.max(0,t.saldo),0);
+  for(let pg=0;pg<pags;pg++){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+    const t=(s,X,Y,f,col,al,mw)=>{x.font=f;x.fillStyle=col||'#2a2627';x.textAlign=al||'left';let z=String(s);if(mw){while(z.length>1&&x.measureText(z).width>mw)z=z.slice(0,-2)+'…'}x.fillText(z,X,Y)},rr=(X,Y,w,h,r,c)=>{x.fillStyle=c;x.beginPath();x.roundRect(X,Y,w,h,r);x.fill()};
+    x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#332f30';x.fillRect(0,0,W,180);rr(pad,30,118,122,16,'#fff');try{x.drawImage(logoImg,pad+8,36,102,108)}catch(e){}
+    t('Estoque de sêmen',pad+150,80,'800 46px Poppins','#fff');t({com:'Touros com estoque',baixo:'Estoque baixo (até 3 doses)',zero:'Touros sem doses',todos:'Todos os touros'}[o.fl],pad+150,124,'600 30px Inter','#e9e4e4');t('Nelore Pintado DVA · Camapuã-MS · '+fd(hoje),pad+150,158,'400 22px Inter','#bdb5b6');
+    x.fillStyle='#e8323a';x.fillRect(0,180,W,6);const bw=(W-2*pad-24)/3;
+    [['Touros',String(L.length)],['Doses no relatório',String(tot)],['Doses no estoque todo',String(TOU.reduce((s,z)=>s+Math.max(0,z.saldo),0))]].forEach(([k,v],i)=>{const X=pad+i*(bw+12);rr(X,206,bw,96,14,i===1?'#e8323a':'#f4f2f2');t(k,X+16,240,'500 19px Inter',i===1?'#ffe1e2':'#6d6668');t(v,X+16,284,'700 30px Poppins',i===1?'#fff':'#2a2627')});
+    let y=cab;rr(pad,y,W-2*pad,rh+6,10,'#332f30');[['Touro',pad+14,'left'],['Pai',pad+330,'left'],['Avô materno',pad+590,'left'],['Caneca',pad+840,'left'],['Cor',pad+940,'left'],['Doses',W-pad-14,'right']].forEach(([h,X,al])=>t(h,X,y+36,'600 20px Inter','#fff',al));y+=rh+6;
+    L.slice(pg*porPag,(pg+1)*porPag).forEach((z,i)=>{if(i%2)rr(pad,y,W-2*pad,rh,0,'#faf8f8');t(z.nome,pad+14,y+33,'700 21px Inter','#2a2627','left',300);t(z.pai||'—',pad+330,y+33,'400 20px Inter','#2a2627','left',245);t(z.am||'—',pad+590,y+33,'400 20px Inter','#2a2627','left',235);t(z.ca||'—',pad+840,y+33,'400 20px Inter');t((z.cor||'—').toLowerCase(),pad+940,y+33,'400 20px Inter','#2a2627','left',140);
+      t(String(Math.max(0,z.saldo)),W-pad-14,y+33,'700 22px Inter',z.saldo<=0?'#c61f27':z.saldo<=3?'#a14a00':'#1d7a45','right');y+=rh});
+    if(pg===pags-1){rr(pad,y+4,W-2*pad,rh,10,'#f4f2f2');t('Total',pad+14,y+37,'700 21px Inter');t(String(tot),W-pad-14,y+37,'700 22px Inter','#2a2627','right')}
+    x.fillStyle='#e8323a';x.fillRect(pad,H-80,W-2*pad,3);t('Doses = entradas menos saídas registradas no sistema',pad,H-44,'400 18px Inter','#8a8385');t(`Página ${pg+1} de ${pags}`,W-pad,H-44,'500 18px Inter','#8a8385','right');out.push(cv)}
+  return{pags:out,n:L.length}}
+function exportarSemen(){const S=$('#sheet');
+  S.innerHTML=`<h3>Relatório do estoque de sêmen</h3>
+  <div class="opc"><h4>Touros</h4>${seg('fl',[['com','Com estoque'],['baixo','Até 3 doses'],['zero','Sem doses'],['todos','Todos']],OPS.fl)}</div>
+  <div class="opc"><h4>Ordenar por</h4>${seg('ord',[['caneca','Caneca'],['nome','Nome'],['estoque','Maior estoque']],OPS.ord)}</div>
+  <div id="xo"><p class="vazio">Gerando…</p></div><div class="grade" style="margin:12px 0"><button class="bt" id="xf" disabled>PDF</button><button class="bt g" id="xp" disabled>Imagem (PNG)</button></div><p class="ex" id="xm"></p><button class="bt g" id="xc">Fechar</button>`;$('#ov').classList.add('on');$('#xc').onclick=fechaOv;
+  let pdf=null,png=null;const gera=()=>{const r=relSemen(OPS),P=r.pags;pdf=pdfPaginas(P.map(c=>({jpg:c.toDataURL('image/jpeg',.88),w:c.width,h:c.height})));
+    const st=document.createElement('canvas');st.width=P[0].width;st.height=P.reduce((s,c)=>s+c.height,0);const g=st.getContext('2d');let yy=0;P.forEach(c=>{g.drawImage(c,0,yy);yy+=c.height});png=blobDe(st.toDataURL('image/png'));
+    $('#xo').innerHTML=P.map((c,i)=>`<img src="${c.toDataURL('image/jpeg',.8)}" alt="Página ${i+1}" style="margin-bottom:8px">`).join('');$('#xm').textContent=`${r.n} touro(s) · ${P.length} página(s) A4.`;$('#xp').disabled=$('#xf').disabled=false};
+  S.querySelectorAll('[data-seg]').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{OPS[sg.dataset.seg]=b.dataset.v;ls.set('dva-ops',OPS);sg.querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b));gera()}));
+  (document.fonts?document.fonts.ready:Promise.resolve()).then(gera);
+  $('#xf').onclick=()=>pdf&&compartilhar(pdf,'estoque-semen.pdf',$('#xm'));$('#xp').onclick=()=>png&&compartilhar(png,'estoque-semen.png',$('#xm'))}
+
+/* ---------- enviar foto do animal pelo celular ---------- */
+async function reduz(file,max,q,lim){let bm=null;try{bm=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){bm=await new Promise((ok,er)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>ok(im);im.onerror=er;im.src=u})}
+  const w0=bm.width||bm.naturalWidth,h0=bm.height||bm.naturalHeight,r=Math.min(1,max/Math.max(w0,h0)),cv=document.createElement('canvas');cv.width=Math.round(w0*r);cv.height=Math.round(h0*r);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);
+  let d=cv.toDataURL('image/jpeg',q);while(d.length>lim&&q>.45){q-=.07;d=cv.toDataURL('image/jpeg',q)}return d}
+async function enviarFoto(a,file){const S=$('#sheet');S.innerHTML=`<h3>Foto · ${esc(key(a))}</h3><div id="fo"><p class="vazio">Preparando a foto…</p></div><p class="ex" id="fm"></p><div class="grade" style="margin:12px 0"><button class="bt" id="fe" disabled>Enviar foto</button><button class="bt g" id="fx">Cancelar</button></div>`;$('#ov').classList.add('on');$('#fx').onclick=fechaOv;
+  let img,mini;try{img=await reduz(file,1600,.85,600000);mini=await reduz(file,800,.75,110000)}catch(e){$('#fo').innerHTML='<p class="vazio">Não consegui abrir essa imagem. Tente outra foto.</p>';return}
+  $('#fo').innerHTML=`<img src="${img}" alt="Prévia da foto">`;$('#fm').textContent=FOT[fid(a)]?'Esta foto vai substituir a atual, no app e nos computadores da fazenda.':'A foto vai aparecer no app e nos computadores da fazenda.';$('#fe').disabled=false;
+  $('#fe').onclick=async()=>{$('#fe').disabled=true;$('#fe').textContent='Enviando…';
+    try{const j=await api('appFotoEnviar',{id:fid(a),img,mini});const id=fid(a),v=j.atualizado||String(Date.now());FOT[id]=v;D.fotos=FOT;ls.set('dva-dados',D);
+      const k='/__foto/'+encodeURIComponent(id)+'?v='+encodeURIComponent(v);memF[k]=mini;try{if('caches'in window){const c=await caches.open('dva-fotos');for(const q of await c.keys()){if(new URL(q.url).pathname==='/__foto/'+encodeURIComponent(id))await c.delete(q)}await c.put(k,new Response(mini))}}catch(e){}
+      fechaOv();render()}
+    catch(e){$('#fe').disabled=false;$('#fe').textContent='Tentar de novo';$('#fm').textContent=e.cod==='sem acesso'?'Seu acesso não permite enviar fotos. Fale com a fazenda.':'Não foi possível enviar agora. Confira a internet e tente de novo.'}}}
+
 function fechaOv(){$('#ov').classList.remove('on')}
 $('#ov').onclick=e=>{if(e.target.id==='ov')fechaOv()};
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{fechaOv();const n=b.dataset.n;if(n==='home'){pilha=[];ir({v:'home'},true)}else if(n==='busca'){pilha=[{v:'home'}];ir({v:'busca'},true)}else atualizar(true)});

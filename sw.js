@@ -1,6 +1,6 @@
 /* Guarda o app no aparelho para abrir rápido e sem internet.
    Os dados do rebanho NÃO passam por aqui: vêm da planilha e ficam na memória do app. */
-const V = 'dva-consulta-v1';
+const V = 'dva-consulta-v2';
 const BASE = ['./', 'index.html', 'config.js', 'manifest.json', 'logo.jpg', 'icon-192.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'dva-fotos').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
